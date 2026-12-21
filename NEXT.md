@@ -34,6 +34,25 @@ docker build -t venturo-forge-2027:local .   # succeeded; container smoke passed
   external (Render migration, physical camera/HLS, email/speaker, live
   identities, labeled footage, security review) or deferred (Hindi/Tamil).
 
+## Loop iteration · browser coverage expansion (continued)
+
+- Fixed a timing flake in the assistant low-motion fixture (12 s movement +
+  12 s quiet) and reran the full suite: **19 passed**.
+- Added a keyboard-only browser test (source tabs, Alerts panel via Enter,
+  assistant input focus). Suite total is now 20 product browser tests.
+- Kane disabled-alert-controls objective passed (session 743acfaa).
+
+## Loop iteration · browser coverage expansion
+
+- Added `account-flows.spec.ts` (sessions, end-others, password rotation,
+  viewer credits request, admin approval/promotion/suspension) and
+  `desk-features.spec.ts` (upload, capture, calibration, save observation,
+  replay frame, email-unavailable state).
+- Playwright webServer now sets a test-only administrator identity
+  (`owner@example.invalid` / fixed test password) for Access management tests;
+  no production credentials are involved.
+- Full browser suite now 19 tests.
+
 ## Unresolved failures / blockers
 
 - Render free PostgreSQL expiry 2027-01-16 12:49 UTC — needs authorized backup/migration (no Render credentials in session).

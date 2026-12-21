@@ -59,6 +59,29 @@ kane-cli run --headless "<signed-out objective>" --agent
 | Impact guard + Unknown cost | `2084e1f6-f0aa-43f8-88c1-b6731af78353` | PASS (`run_end`, 173s) |
 | Overview empty state | `f5a712a8-e371-4a92-8970-559884167c7f` | PASS (`run_end`, 179.6s) |
 | Assistant no-source guard | `73f4f606-38ad-45cd-99d8-e491256923e5` | First run failed (objective design); later rerun PASSED after Kane verification recovered (`run_end`, 117.1s) |
+| Disabled alert controls without a source | `743acfaa-8c4e-45e5-8e47-40f955f54004` | PASS (`run_end`) |
+
+## Flaky result recorded and fixed
+
+The first full-suite run in this loop failed `Assistant controls the desk at
+1363`: the low-motion watch was reset mid-clip by the threshold change and the
+6-second quiet section ended before the incident could fire. Root cause is
+test-timing (product behaviour — settings changes interrupt the watch — is
+intentional). Fix: the fixture now uses 12 s of normal movement plus 12 s of a
+repeated frame (`loop=144:start=144`, 24 s clip). The affected test passed
+after the fix and the full suite was rerun.
+
+## Account, credits, admin and desk feature browser evidence
+
+- `frontend/tests/product/account-flows.spec.ts`: sessions list and end-others
+  across two browser contexts; password rotation and old-password rejection;
+  viewer balance and extra-credit request; admin approval, promotion to
+  operator and suspension with sign-in rejection (test-only administrator
+  configured in Playwright webServer env).
+- `frontend/tests/product/desk-features.spec.ts`: local recording upload,
+  capture, auto-calibration threshold proposal, Save observation into personal
+  history, email-unavailable state, and Replay frame pausing at captured media
+  time.
 
 ## Handover sharing evidence
 

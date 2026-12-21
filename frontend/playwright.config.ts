@@ -22,6 +22,9 @@ export default defineConfig({
       DATABASE_URL: process.env.TEST_DATABASE_URL || "",
       VENTURO_ORIGIN: "",
       VENTURO_PROVIDER_CHECK: "",
+      // Test-only administrator for Access management browser tests.
+      VENTURO_ADMIN_EMAIL: "owner@example.invalid",
+      VENTURO_ADMIN_PASSWORD: "playwright-test-admin-password-123456",
     },
   },
 });

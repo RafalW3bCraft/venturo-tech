@@ -80,10 +80,11 @@
       "test_ids": [
         "tests/integration/test_workspace.py::test_sessions_and_redaction",
         "tests/integration/test_workspace.py::test_password_rotation_and_identity_guard",
-        "frontend/tests/product/workflows.spec.ts::A sign-in is required before assistant access and logout closes other tabs"
+        "frontend/tests/product/workflows.spec.ts::A sign-in is required before assistant access and logout closes other tabs",
+        "frontend/tests/product/account-flows.spec.ts::Sessions, password rotation and cross-tab sign-out"
       ],
       "status": "PASS",
-      "result": "Fresh Python integration 136 passed and Playwright 15 passed.",
+      "result": "Fresh Playwright now covers sessions list, end-others in a second browser, password rotation with old-password rejection and sign-in with the new password; Python integration 137 passed.",
       "environment": "Debian Linux; Python 3.13.5 (.venv); Node 22.24.0; disposable PostgreSQL 17.12 at 127.0.0.1:55432; Playwright 1.55 Chromium 1259; kane-cli 0.10.20",
       "revision": "77beba37429fbcf2660f0cf3f3a247bda1b924b0",
       "evidence_refs": [
@@ -99,7 +100,8 @@
         "kane": "NOT RUN",
         "api": "PASS",
         "external_provider": "NOT RUN",
-        "hardware": "NOT RUN"
+        "hardware": "NOT RUN",
+        "browser": "PASS"
       }
     },
     {
@@ -171,10 +173,11 @@
       ],
       "test_ids": [
         "frontend/tests/product/impact.spec.ts::Confirmed interruption cost agrees across UI, API, database and report",
-        "frontend/tests/product/workflows.spec.ts::Overview recovers after failure and never invents history"
+        "frontend/tests/product/workflows.spec.ts::Overview recovers after failure and never invents history",
+        "frontend/tests/product/desk-features.spec.ts::Recording review, replay, calibration and saved observation"
       ],
       "status": "PASS",
-      "result": "Fresh Playwright upload, capture and downloaded report reconciliation passed.",
+      "result": "Fresh Playwright covers local upload, capture, replay frame paused at media time, auto-calibration, Save observation and personal history entry; report download reconciled in impact spec.",
       "environment": "Debian Linux; Python 3.13.5 (.venv); Node 22.24.0; disposable PostgreSQL 17.12 at 127.0.0.1:55432; Playwright 1.55 Chromium 1259; kane-cli 0.10.20",
       "revision": "77beba37429fbcf2660f0cf3f3a247bda1b924b0",
       "evidence_refs": [
@@ -190,7 +193,8 @@
         "kane": "NOT RUN",
         "api": "PASS",
         "external_provider": "NOT RUN",
-        "hardware": "NOT RUN"
+        "hardware": "NOT RUN",
+        "browser": "PASS"
       }
     },
     {
@@ -298,10 +302,11 @@
       "dependencies": [],
       "test_ids": [
         "frontend/tests/product/assistant.spec.ts::Assistant controls the desk at 390",
-        "frontend/src/inspection/session.test.ts::never treats an inquiry or a negative instruction as permission"
+        "frontend/src/inspection/session.test.ts::never treats an inquiry or a negative instruction as permission",
+        "frontend/tests/product/desk-features.spec.ts::Recording review, replay, calibration and saved observation"
       ],
       "status": "PASS",
-      "result": "Fresh Playwright assistant tests passed at 390 and 1363 px; vitest 52 passed.",
+      "result": "Fresh Playwright covers auto-calibration threshold proposal from recent normal readings and threshold confirm/cancel in the assistant tests.",
       "environment": "Debian Linux; Python 3.13.5 (.venv); Node 22.24.0; disposable PostgreSQL 17.12 at 127.0.0.1:55432; Playwright 1.55 Chromium 1259; kane-cli 0.10.20",
       "revision": "77beba37429fbcf2660f0cf3f3a247bda1b924b0",
       "evidence_refs": [
@@ -317,7 +322,8 @@
         "kane": "NOT RUN",
         "api": "PASS",
         "external_provider": "NOT RUN",
-        "hardware": "NOT RUN"
+        "hardware": "NOT RUN",
+        "browser": "PASS"
       }
     },
     {
@@ -387,10 +393,11 @@
       "dependencies": [],
       "test_ids": [
         "tests/integration/test_workspace.py::test_operator_review_boundaries",
-        "frontend/tests/product/assistant.spec.ts::Assistant controls the desk at 390"
+        "frontend/tests/product/assistant.spec.ts::Assistant controls the desk at 390",
+        "frontend/tests/product/desk-features.spec.ts::Recording review, replay, calibration and saved observation"
       ],
       "status": "PASS",
-      "result": "Fresh integration and Playwright capture/export tests passed; live Meko write not repeated.",
+      "result": "Fresh Playwright covers capture, replay frame paused at captured media time, saved observation and personal history; integration review boundaries passed.",
       "environment": "Debian Linux; Python 3.13.5 (.venv); Node 22.24.0; disposable PostgreSQL 17.12 at 127.0.0.1:55432; Playwright 1.55 Chromium 1259; kane-cli 0.10.20",
       "revision": "77beba37429fbcf2660f0cf3f3a247bda1b924b0",
       "evidence_refs": [
@@ -406,7 +413,8 @@
         "kane": "NOT RUN",
         "api": "PASS",
         "external_provider": "NOT RUN",
-        "hardware": "NOT RUN"
+        "hardware": "NOT RUN",
+        "browser": "PASS"
       }
     },
     {
@@ -434,11 +442,12 @@
         "frontend/src/inspection/agent.test.ts::converts mixed setup and notification requests into a single reviewable rule"
       ],
       "status": "PASS",
-      "result": "Fresh Playwright assistant tests passed at 390 and 1363 px; Kane no-source guard objective passed after Kane verification recovered (run_end passed, 117.1s; reply mentioned playing a source and no Confirm change button appeared).",
+      "result": "Fresh Playwright assistant tests passed at 390 and 1363 px (fixture stabilized to 12s movement + 12s quiet after a timing flake); Kane no-source guard and disabled alert-controls objectives passed (sessions 406548fd, 743acfaa).",
       "environment": "Debian Linux; Python 3.13.5 (.venv); Node 22.24.0; disposable PostgreSQL 17.12 at 127.0.0.1:55432; Playwright 1.55 Chromium 1259; kane-cli 0.10.20",
       "revision": "77beba37429fbcf2660f0cf3f3a247bda1b924b0",
       "evidence_refs": [
         "docs/forge-2027/EVIDENCE.md",
+        "docs/forge-2027/kane/alerts-controls.md",
         "docs/forge-2027/kane/assistant-threshold.md"
       ],
       "remaining_risk": "Assistant is rule-based locally; provider proposals require explicit approval.",
@@ -566,10 +575,11 @@
         "tests/integration/test_workspace.py::test_credit_lease_and_midnight",
         "tests/integration/test_workspace.py::test_credit_admin_and_extra_order",
         "tests/integration/test_workspace.py::test_racing_approvals_and_reservations",
-        "frontend/tests/product/assistant.spec.ts::Meko access help follows the session without spending a viewer credit"
+        "frontend/tests/product/assistant.spec.ts::Meko access help follows the session without spending a viewer credit",
+        "frontend/tests/product/account-flows.spec.ts::Viewer credits, admin approval and role changes"
       ],
       "status": "PASS",
-      "result": "Fresh integration and Playwright tests passed.",
+      "result": "Fresh Playwright covers viewer balance, extra-credit request, admin approval with confirmation, promotion to operator and session closure; integration credit tests passed.",
       "environment": "Debian Linux; Python 3.13.5 (.venv); Node 22.24.0; disposable PostgreSQL 17.12 at 127.0.0.1:55432; Playwright 1.55 Chromium 1259; kane-cli 0.10.20",
       "revision": "77beba37429fbcf2660f0cf3f3a247bda1b924b0",
       "evidence_refs": [
@@ -585,7 +595,8 @@
         "kane": "NOT RUN",
         "api": "PASS",
         "external_provider": "NOT RUN",
-        "hardware": "NOT RUN"
+        "hardware": "NOT RUN",
+        "browser": "PASS"
       }
     },
     {
@@ -609,10 +620,11 @@
       "dependencies": [],
       "test_ids": [
         "tests/integration/test_workspace.py::test_email_challenge_alert_rate_and_isolation",
-        "tests/integration/test_workspace.py::test_gmail_requires_send_only_and_no_duplicate_fallback"
+        "tests/integration/test_workspace.py::test_gmail_requires_send_only_and_no_duplicate_fallback",
+        "frontend/tests/product/desk-features.spec.ts::Recording review, replay, calibration and saved observation"
       ],
       "status": "BLOCKED",
-      "result": "Local outbox tests passed; real email domain key and audible speaker test remain outstanding (gate 19).",
+      "result": "Local outbox tests passed; browser shows the honest email-unavailable state without a configured sender (desk-features spec). Real email domain key and speaker receipt remain outstanding (gate 19).",
       "environment": "Debian Linux; Python 3.13.5 (.venv); Node 22.24.0; disposable PostgreSQL 17.12 at 127.0.0.1:55432; Playwright 1.55 Chromium 1259; kane-cli 0.10.20",
       "revision": "77beba37429fbcf2660f0cf3f3a247bda1b924b0",
       "evidence_refs": [
@@ -628,7 +640,8 @@
         "kane": "NOT RUN",
         "api": "PASS",
         "external_provider": "NOT RUN",
-        "hardware": "BLOCKED"
+        "hardware": "BLOCKED",
+        "browser": "PASS"
       }
     },
     {
@@ -652,10 +665,11 @@
       "dependencies": [],
       "test_ids": [
         "tests/integration/test_workspace.py::test_permission_lifecycle",
-        "tests/integration/test_workspace.py::test_desk_requires_an_active_session"
+        "tests/integration/test_workspace.py::test_desk_requires_an_active_session",
+        "frontend/tests/product/account-flows.spec.ts::Viewer credits, admin approval and role changes"
       ],
       "status": "PASS",
-      "result": "Fresh integration tests passed.",
+      "result": "Fresh Playwright admin UI covers member list, role/status changes, access history and suspended-member sign-in rejection; integration permission tests passed.",
       "environment": "Debian Linux; Python 3.13.5 (.venv); Node 22.24.0; disposable PostgreSQL 17.12 at 127.0.0.1:55432; Playwright 1.55 Chromium 1259; kane-cli 0.10.20",
       "revision": "77beba37429fbcf2660f0cf3f3a247bda1b924b0",
       "evidence_refs": [
@@ -667,11 +681,12 @@
       "layers": {
         "required_behavior": "PASS",
         "browser_interactive": "NOT RUN",
-        "playwright": "NOT RUN",
+        "playwright": "PASS",
         "kane": "NOT RUN",
         "api": "PASS",
         "external_provider": "NOT RUN",
-        "hardware": "NOT RUN"
+        "hardware": "NOT RUN",
+        "browser": "PASS"
       }
     },
     {
@@ -842,10 +857,11 @@
       "test_ids": [
         "frontend/tests/product/workflows.spec.ts::Production navigation and accessibility 320",
         "frontend/tests/product/workflows.spec.ts::Production navigation and accessibility 390",
-        "frontend/tests/product/workflows.spec.ts::Production navigation and accessibility 1440"
+        "frontend/tests/product/workflows.spec.ts::Production navigation and accessibility 1440",
+        "frontend/tests/product/desk-features.spec.ts::Keyboard-only navigation reaches source and assistant controls"
       ],
       "status": "PASS",
-      "result": "Fresh Playwright 15 passed including axe checks at 390 and 1440 and overflow checks at four widths.",
+      "result": "Fresh Playwright 19 passed: axe 0 violations at 390/1440, no overflow 320-1440, menu Escape focus restore, and a keyboard-only test reaching source tabs, the Alerts panel via Enter and the assistant input.",
       "environment": "Debian Linux; Python 3.13.5 (.venv); Node 22.24.0; disposable PostgreSQL 17.12 at 127.0.0.1:55432; Playwright 1.55 Chromium 1259; kane-cli 0.10.20",
       "revision": "77beba37429fbcf2660f0cf3f3a247bda1b924b0",
       "evidence_refs": [
