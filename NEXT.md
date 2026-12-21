@@ -34,6 +34,16 @@ docker build -t venturo-forge-2027:local .   # succeeded; container smoke passed
   external (Render migration, physical camera/HLS, email/speaker, live
   identities, labeled footage, security review) or deferred (Hindi/Tamil).
 
+## Seven-round ECC audit/fix loop · Round 2 complete
+
+- Added optional production controls: `VENTURO_REQUIRE_MFA` enforcement and
+  `VENTURO_RETENTION_DAYS` retention pruning (integration covered), plus
+  `VENTURO_MFA_PEPPER` documented. Demo recording now opt-in via DEMO_RECORD=1.
+- Python tests now 143. Gate 21 remains BLOCKED for admin MFA, edge rate
+  limiting and independent review.
+- Kane assistant guard objective rerun on the round-2 build and passed
+  (session `e481ec19-651a-467f-9148-d77cd66e02b1`). Full browser suite: 27 passed, 1 skipped (demo opt-in).
+
 ## Seven-round ECC audit/fix loop · Round 1 complete
 
 - Two ECC reviewers (code-reviewer + silent-failure-hunter; security-reviewer)

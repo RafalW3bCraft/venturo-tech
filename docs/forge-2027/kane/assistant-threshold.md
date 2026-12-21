@@ -49,6 +49,12 @@
   source (`assistant_reply_source_guidance: true`) and no Confirm change
   button appeared (`confirm_change_button_visible: false`).
 
+## Run 7 · passed in round 2
+
+- Session: `e481ec19-651a-467f-9148-d77cd66e02b1`
+- Result: `run_end` status `passed` on the round-2 build (MFA enforcement and
+  retention options compiled in, default pilot behaviour unchanged).
+
 ## Rerun command (when Kane verification is available)
 
 ```sh

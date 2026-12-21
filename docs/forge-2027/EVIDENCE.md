@@ -61,6 +61,16 @@ kane-cli run --headless "<signed-out objective>" --agent
 | Assistant no-source guard | `73f4f606-38ad-45cd-99d8-e491256923e5` | First run failed (objective design); rerun PASSED (`run_end`, 117.1s); re-verified after MFA/throttle changes PASSED (`run_end`, 256.9s, session `45f50f1d`); re-verified after recovery codes PASSED (`run_end`, 147.8s, session `52d7bd4a-49cc-42ee-b067-6ae767039d98`) |
 | Disabled alert controls without a source | `743acfaa-8c4e-45e5-8e47-40f955f54004` | PASS (`run_end`) |
 
+## Round 2 production controls
+
+- `VENTURO_REQUIRE_MFA=1`: unenrolled members are blocked from workspace
+  routes with enrollment guidance; MFA setup/enable and identity endpoints
+  stay reachable; after enrollment access resumes (integration test).
+- `VENTURO_RETENTION_DAYS=30`: a 40-day-old observation is pruned and a fresh
+  one kept; shift cost records are never pruned.
+- Demo video recording is now opt-in (`DEMO_RECORD=1`) so routine suite runs
+  do not write video artifacts.
+
 ## Demonstration video (draft)
 
 `docs/forge-2027/demo/venturo-demo-draft.webm` (≈21 s, 579 KB) was recorded

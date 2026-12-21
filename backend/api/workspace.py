@@ -107,6 +107,7 @@ def database():
                 with lock:
                     if not initialized:
                         db.execute(SCHEMA)
+                        apply_retention(db)
                         db.commit()
                         initialized = True
             yield db
@@ -114,6 +115,28 @@ def database():
         raise HTTPException(
             503, "Account storage is unavailable. Try again shortly."
         ) from None
+
+
+def apply_retention(db):
+    """Prune operational rows past the configured retention window.
+
+    VENTURO_RETENTION_DAYS (positive integer) enables pruning of saved
+    observations, audit history and expired throttle counters. Shift cost
+    records and revisions are business evidence and are never pruned here.
+    """
+    days = os.getenv("VENTURO_RETENTION_DAYS", "")
+    if not days.isdigit() or int(days) <= 0:
+        return
+    span = str(int(days)) + " days"
+    for table, column in (
+        ("vt_events", "created"),
+        ("vt_audit", "created"),
+        ("vt_throttle", "window_end"),
+    ):
+        db.execute(
+            f"delete from {table} where {column} < now() - %s::interval",
+            (span,),
+        )
 
 
 def throttle(key, maximum, period=60):
@@ -276,6 +299,26 @@ def session(request: Request):
                 subject = request.headers.get("x-venturo-user")
                 if subject is not None and subject != str(u["id"]):
                     raise HTTPException(409, "Account changed. Reopen the desk.")
+                if (
+                    os.getenv("VENTURO_REQUIRE_MFA") == "1"
+                    and u["role"] != "admin"
+                    and not u["mfa_enabled"]
+                    and not request.url.path.startswith("/api/work/mfa")
+                    and request.url.path
+                    not in (
+                        "/api/work/session",
+                        "/api/work/me",
+                        "/api/work/logout",
+                        "/api/work/sessions",
+                        "/api/work/end-others",
+                        "/api/work/password",
+                    )
+                ):
+                    raise HTTPException(
+                        403,
+                        "Enable two-factor authentication in your workspace "
+                        "before continuing.",
+                    )
                 return u
     raise HTTPException(401, "Sign in to continue.")
 

@@ -813,3 +813,38 @@ def test_mfa_setup_rotation_requires_reauth(clients):
         ).status_code
         == 200
     )
+
+
+def test_optional_mfa_enforcement_and_retention(clients, monkeypatch):
+    monkeypatch.setenv("VENTURO_REQUIRE_MFA", "1")
+    monkeypatch.setenv("VENTURO_RETENTION_DAYS", "30")
+    u, _a = clients
+    assert u.post("/api/work/register", json=creds).is_success
+    blocked = u.get("/api/work/events")
+    assert blocked.status_code == 403
+    assert "two-factor" in blocked.json()["detail"].lower()
+    secret = u.post("/api/work/mfa/setup", json={}).json()["secret"]
+    assert (
+        u.post("/api/work/mfa/enable", json={"code": ws.totp_code(secret)}).status_code
+        == 200
+    )
+    assert u.get("/api/work/events").status_code == 200
+    uid = u.get("/api/work/me").json()["id"]
+    with ws.database() as db:
+        stale = db.execute(
+            """insert into vt_events(uid,source,signal,seconds,detail,delivery,created)
+            values(%s,'file','low light',1,'stale','dashboard',now()-interval '40 days')
+            returning id""",
+            (uid,),
+        ).fetchone()["id"]
+        fresh = db.execute(
+            """insert into vt_events(uid,source,signal,seconds,detail,delivery)
+            values(%s,'file','low light',1,'fresh','dashboard') returning id""",
+            (uid,),
+        ).fetchone()["id"]
+        ws.apply_retention(db)
+        remaining = {
+            row["id"]
+            for row in db.execute("select id from vt_events where uid=%s", (uid,)).fetchall()
+        }
+    assert stale not in remaining and fresh in remaining

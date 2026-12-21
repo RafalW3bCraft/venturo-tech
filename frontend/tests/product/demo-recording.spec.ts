@@ -7,6 +7,10 @@ test.use({
   video: { mode: "on", size: { width: 1280, height: 720 } },
 });
 
+// Recording a video on every suite run wastes artifacts; opt in explicitly
+// with DEMO_RECORD=1 when the demonstration video should be produced.
+test.skip(!process.env.DEMO_RECORD, "Set DEMO_RECORD=1 to record the demo");
+
 function localInput(iso: string) {
   const date = new Date(iso);
   const pad = (n: number) => String(n).padStart(2, "0");

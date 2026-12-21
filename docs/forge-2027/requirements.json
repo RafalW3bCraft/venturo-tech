@@ -1063,15 +1063,17 @@
         "backend/api"
       ],
       "dependencies": [],
-      "test_ids": [],
+      "test_ids": [
+        "tests/integration/test_workspace.py::test_optional_mfa_enforcement_and_retention"
+      ],
       "status": "BLOCKED",
-      "result": "Optional TOTP MFA with one-time recovery codes (R-27) and PostgreSQL-backed shared rate limiting (R-28) are implemented and tested, but enforced/admin MFA, retention policy and independent security review remain outstanding; gate 21 stays BLOCKED.",
+      "result": "Optional TOTP MFA with one-time recovery codes (R-27), shared PostgreSQL rate limiting (R-28), optional MFA enforcement (VENTURO_REQUIRE_MFA) and optional retention pruning (VENTURO_RETENTION_DAYS) are implemented and tested. Independent security review, admin MFA and edge-level rate limiting remain outstanding; gate 21 stays BLOCKED.",
       "environment": "Debian Linux; Python 3.13.5 (.venv); Node 22.24.0; disposable PostgreSQL 17.12 at 127.0.0.1:55432; Playwright 1.55 Chromium 1259; kane-cli 0.10.20",
       "revision": "77beba37429fbcf2660f0cf3f3a247bda1b924b0",
       "evidence_refs": [
         "docs/contextcon/VERIFICATION.md"
       ],
-      "remaining_risk": "Production gate 21 remains open: MFA enforcement/admin MFA, retention policy and independent review.",
+      "remaining_risk": "Production gate 21 remains open: admin MFA, edge-level rate limiting and independent review.",
       "owner": "Venturo engineering / independent reviewer",
       "next_action": "Schedule independent review before industrial deployment.",
       "layers": {
@@ -1610,6 +1612,53 @@
         "browser_interactive": "NOT RUN",
         "playwright": "PASS",
         "kane": "PASS",
+        "api": "PASS",
+        "external_provider": "N/A",
+        "hardware": "N/A"
+      }
+    },
+    {
+      "id": "T-10",
+      "kind": "task",
+      "user_role": "Engineering",
+      "job": "Round 2 of seven: production control options (MFA enforcement, retention) and suite hygiene.",
+      "observed_problem": "Gate 21 lists enforced MFA and retention policy as outstanding controls.",
+      "evidence": "VENTURO_REQUIRE_MFA blocks non-admin sessions without MFA (exempting enrollment and identity endpoints); VENTURO_RETENTION_DAYS prunes events/audit/throttle rows while never touching shift cost evidence; demo video recording now opt-in via DEMO_RECORD=1.",
+      "priority": "P1",
+      "expected_outcome": "Deployment can enforce MFA and a retention window without code changes; default pilot behaviour unchanged.",
+      "acceptance_checks": [
+        "Unenrolled member blocked with guidance",
+        "Enrollment path stays reachable",
+        "Retention prunes stale rows only",
+        "Demo recording opt-in"
+      ],
+      "paths": [
+        "backend/api/workspace.py",
+        "frontend/tests/product/demo-recording.spec.ts"
+      ],
+      "dependencies": [
+        "R-27",
+        "R-28"
+      ],
+      "test_ids": [
+        "tests/integration/test_workspace.py::test_optional_mfa_enforcement_and_retention"
+      ],
+      "status": "PASS",
+      "result": "Fresh: 143 Python tests passed including enforcement and retention coverage; full Playwright suite rerun.",
+      "environment": "Debian Linux; Python 3.13.5; Node 22.24.0; disposable PostgreSQL 17.12; Playwright 1.55; kane-cli 0.10.20",
+      "revision": "fdfe882",
+      "evidence_refs": [
+        "docs/forge-2027/AUDIT.md",
+        "docs/forge-2027/EVIDENCE.md"
+      ],
+      "remaining_risk": "Controls are optional and unexercised in the pilot; independent review still required.",
+      "owner": "Venturo engineering",
+      "next_action": "Round 3: review remaining residuals, continue browser/device coverage, keep suites green.",
+      "layers": {
+        "required_behavior": "PASS",
+        "browser_interactive": "NOT RUN",
+        "playwright": "PASS",
+        "kane": "NOT RUN",
         "api": "PASS",
         "external_provider": "N/A",
         "hardware": "N/A"

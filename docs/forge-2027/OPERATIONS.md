@@ -22,6 +22,13 @@ DATABASE_URL="$TEST_DATABASE_URL" VENTURO_ORIGIN="" VENTURO_PROVIDER_CHECK="" \
   python -m uvicorn backend.api.hosted:app --host 127.0.0.1 --port 8127 --no-access-log
 ```
 
+Optional production controls (safe to leave unset for the pilot):
+`VENTURO_REQUIRE_MFA=1` blocks member sessions without two-factor until
+enrollment; `VENTURO_RETENTION_DAYS=N` prunes observations, audit history and
+expired throttle counters older than N days (shift cost evidence is kept);
+`VENTURO_MFA_PEPPER` adds a deployment pepper to recovery-code hashing;
+`DEMO_RECORD=1` opts the demo spec into recording the video artifact.
+
 Do not point `DATABASE_URL` or `TEST_DATABASE_URL` at production. Do not set
 provider keys or `VENTURO_PROVIDER_CHECK` unless a real provider check is
 explicitly authorized.
