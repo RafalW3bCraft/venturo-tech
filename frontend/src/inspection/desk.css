@@ -533,3 +533,81 @@ body:has(.desk) {
 .vt-check [role="alert"] {
   color: #942a05;
 }
+
+.dg-cost {
+  margin-top: 24px;
+  display: grid;
+  gap: 16px;
+}
+.dg-cost-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+}
+.dg-cost label {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+}
+.dg-cost input,
+.dg-cost select {
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid #849391;
+  border-radius: 6px;
+  font: inherit;
+  background: white;
+  color: #172527;
+}
+.dg-cost fieldset {
+  border: 1px solid #c5cfcd;
+  border-radius: 8px;
+  padding: 12px;
+  display: grid;
+  gap: 10px;
+}
+.dg-cost-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  align-items: end;
+}
+.dg-cost-result {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+.dg-cost-result div {
+  padding: 10px;
+  border: 1px solid #c5cfcd;
+  border-radius: 8px;
+}
+.dg-cost-result dt {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #536365;
+}
+.dg-cost-result dd {
+  margin: 4px 0 0;
+  font-size: 20px;
+  font-weight: 600;
+}
+.dg-cost-errors {
+  color: #942a05;
+  padding-left: 18px;
+}
+.dg-cost-records {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.dg-cost-records li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}

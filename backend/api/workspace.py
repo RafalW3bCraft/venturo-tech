@@ -57,6 +57,18 @@ CREATE TABLE IF NOT EXISTS vt_presets (
 CREATE TABLE IF NOT EXISTS vt_events (
  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, uid bigint references vt_users(id) on delete cascade,
  source text not null, signal text not null, seconds real, detail text not null, delivery text not null, created timestamptz default now());
+CREATE TABLE IF NOT EXISTS vt_shift_costs (
+ id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, uid bigint not null references vt_users(id) on delete cascade,
+ shift_key text not null, label text not null default '', shift_start timestamptz not null, shift_end timestamptz not null,
+ payload jsonb not null, payload_hash text not null, revision integer not null default 1,
+ created timestamptz not null default now(), updated timestamptz not null default now(),
+ unique(uid, shift_key));
+CREATE TABLE IF NOT EXISTS vt_shift_cost_revisions (
+ id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+ record_id bigint not null references vt_shift_costs(id) on delete cascade,
+ revision integer not null, payload jsonb not null, created timestamptz not null default now(),
+ unique(record_id, revision));
+CREATE INDEX IF NOT EXISTS vt_shift_cost_owner ON vt_shift_costs(uid, updated DESC);
 """
 
 

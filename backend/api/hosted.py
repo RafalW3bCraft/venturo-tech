@@ -10,7 +10,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import credits, support, workspace
+from . import costs, credits, support, workspace
 from .inspection import router
 
 
@@ -33,7 +33,13 @@ app = FastAPI(
 app.include_router(workspace.auth_router)
 # Require a live session by default, including for provider metadata and local review.
 # FastAPI reuses this dependency for the existing operator/admin role checks.
-for protected in (router, workspace.router, support.router, credits.router):
+for protected in (
+    router,
+    workspace.router,
+    support.router,
+    credits.router,
+    costs.router,
+):
     app.include_router(protected, dependencies=[Depends(workspace.session)])
 
 

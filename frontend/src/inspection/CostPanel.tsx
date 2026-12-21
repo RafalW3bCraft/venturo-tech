@@ -1,0 +1,604 @@
+import { useEffect, useMemo, useState } from "react";
+import {
+  computeCost,
+  formatDuration,
+  formatMinor,
+  fromLocalInput,
+  parseRateToMinor,
+  toLocalInput,
+  type BreakSpan,
+  type IntervalStatus,
+  type Span,
+} from "./cost";
+import { request, type Member } from "./work";
+
+type Row = {
+  id: string;
+  start: string;
+  end: string;
+  status: IntervalStatus;
+  label: string;
+};
+type BreakRow = { id: string; start: string; end: string };
+type SavedRecord = {
+  id: number;
+  shift_key: string;
+  label: string;
+  shift_start: string;
+  shift_end: string;
+  intervals: Span[];
+  breaks: BreakSpan[];
+  rate_minor: number | null;
+  currency: string;
+  basis: string;
+  confirmed_seconds: number;
+  planned_excluded_seconds: number;
+  eligible_seconds: number;
+  suspected_seconds: number;
+  estimated_cost_minor: number | null;
+  revision: number;
+  saved_at: string;
+};
+function initialShift() {
+  const end = new Date();
+  end.setSeconds(0, 0);
+  const start = new Date(end.getTime() - 8 * 3600 * 1000);
+  return {
+    start: toLocalInput(start.toISOString()),
+    end: toLocalInput(end.toISOString()),
+  };
+}
+function newKey() {
+  return crypto.randomUUID();
+}
+export default function CostPanel({
+  me,
+  onSummary,
+}: {
+  me: Member;
+  onSummary: (text: string) => void;
+}) {
+  const shift = useMemo(initialShift, []);
+  const [label, setLabel] = useState("");
+  const [shiftStart, setShiftStart] = useState(shift.start);
+  const [shiftEnd, setShiftEnd] = useState(shift.end);
+  const [rows, setRows] = useState<Row[]>([]);
+  const [breaks, setBreaks] = useState<BreakRow[]>([]);
+  const [rateText, setRateText] = useState("");
+  const [currency, setCurrency] = useState("INR");
+  const [basis, setBasis] = useState("");
+  const [shiftKey, setShiftKey] = useState<string>(newKey);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  const [records, setRecords] = useState<SavedRecord[]>([]);
+  const [listError, setListError] = useState("");
+  const [refresh, setRefresh] = useState(0);
+  const parsedRate = parseRateToMinor(rateText);
+  const rateMinor = parsedRate === "invalid" ? null : parsedRate;
+  const result = useMemo(
+    () =>
+      computeCost({
+        shiftStart: fromLocalInput(shiftStart),
+        shiftEnd: fromLocalInput(shiftEnd),
+        intervals: rows.map((row) => ({
+          ...row,
+          start: fromLocalInput(row.start),
+          end: fromLocalInput(row.end),
+        })),
+        breaks: breaks.map((row) => ({
+          ...row,
+          start: fromLocalInput(row.start),
+          end: fromLocalInput(row.end),
+        })),
+        rateMinor,
+        currency,
+        basis,
+      }),
+    [shiftStart, shiftEnd, rows, breaks, rateMinor, currency, basis],
+  );
+  const errors = [...result.errors];
+  if (parsedRate === "invalid")
+    errors.unshift("Enter a non-negative rate with at most two decimals.");
+  const unknown = "Unknown — enter a rate and basis";
+  const costText =
+    result.estimatedCostMinor === null
+      ? unknown
+      : formatMinor(result.estimatedCostMinor, currency);
+  useEffect(() => {
+    const lines = [
+      "Confirmed interruption & direct cost",
+      "Shift · " + (label.trim() || "Unnamed shift"),
+      "Window · " +
+        (fromLocalInput(shiftStart) || "unset") +
+        " to " +
+        (fromLocalInput(shiftEnd) || "unset"),
+      "Confirmed interval union · " +
+        formatDuration(result.confirmedSeconds) +
+        " (" +
+        result.confirmedSeconds +
+        "s)",
+      "Planned breaks excluded · " +
+        formatDuration(result.plannedExcludedSeconds) +
+        " (" +
+        result.plannedExcludedSeconds +
+        "s)",
+      "Eligible confirmed unplanned time · " +
+        formatDuration(result.eligibleSeconds) +
+        " (" +
+        result.eligibleSeconds +
+        "s)",
+      "Suspected, not counted · " +
+        formatDuration(result.suspectedSeconds) +
+        " (" +
+        result.suspectedSeconds +
+        "s)",
+      "Rate · " +
+        (rateMinor === null
+          ? "Not supplied"
+          : formatMinor(rateMinor, currency) + " per minute") +
+        (basis.trim() ? " · Basis: " + basis.trim() : ""),
+      "Estimated direct cost · " + costText,
+      errors.length
+        ? "Incomplete · " + errors.join(" ")
+        : "Direct cost only. Pending, suspected and planned time are separate; opportunity cost and projected savings are not included.",
+    ];
+    onSummary(lines.join("\n"));
+  }, [
+    label,
+    shiftStart,
+    shiftEnd,
+    result,
+    rateMinor,
+    currency,
+    basis,
+    costText,
+    errors.join(" "),
+    onSummary,
+  ]);
+  useEffect(() => {
+    let live = true;
+    setListError("");
+    request<SavedRecord[]>("costs/shifts", undefined, me.id)
+      .then((data) => {
+        if (live) setRecords(data);
+      })
+      .catch(() => {
+        if (live) setListError("Saved shift records unavailable.");
+      });
+    return () => {
+      live = false;
+    };
+  }, [me.id, refresh]);
+  function addRow() {
+    setRows((old) => [
+      ...old,
+      {
+        id: crypto.randomUUID(),
+        start: shiftStart,
+        end: shiftStart,
+        status: "confirmed",
+        label: "",
+      },
+    ]);
+  }
+  function addBreak() {
+    setBreaks((old) => [
+      ...old,
+      {
+        id: crypto.randomUUID(),
+        start: shiftStart,
+        end: shiftStart,
+      },
+    ]);
+  }
+  function reset() {
+    const next = initialShift();
+    setLabel("");
+    setShiftStart(next.start);
+    setShiftEnd(next.end);
+    setRows([]);
+    setBreaks([]);
+    setRateText("");
+    setCurrency("INR");
+    setBasis("");
+    setShiftKey(newKey());
+    setMessage("");
+    setError("");
+  }
+  function open(record: SavedRecord) {
+    setLabel(record.label);
+    setShiftStart(toLocalInput(record.shift_start));
+    setShiftEnd(toLocalInput(record.shift_end));
+    setRows(
+      record.intervals.map((item) => ({
+        ...item,
+        start: toLocalInput(item.start),
+        end: toLocalInput(item.end),
+      })),
+    );
+    setBreaks(
+      record.breaks.map((item) => ({
+        ...item,
+        start: toLocalInput(item.start),
+        end: toLocalInput(item.end),
+      })),
+    );
+    setRateText(
+      record.rate_minor === null
+        ? ""
+        : (record.rate_minor / 100).toFixed(2).replace(/\.00$/, ""),
+    );
+    setCurrency(record.currency);
+    setBasis(record.basis);
+    setShiftKey(record.shift_key);
+    setMessage("Opened revision " + record.revision + " for review.");
+    setError("");
+  }
+  async function save() {
+    if (errors.length || busy) {
+      setError(errors[0] || "");
+      return;
+    }
+    setBusy(true);
+    setError("");
+    setMessage("");
+    try {
+      const saved = await request<SavedRecord>(
+        "costs/shifts",
+        {
+          shift_key: shiftKey,
+          label: label.trim(),
+          shift_start: fromLocalInput(shiftStart),
+          shift_end: fromLocalInput(shiftEnd),
+          intervals: rows.map((row) => ({
+            ...row,
+            start: fromLocalInput(row.start),
+            end: fromLocalInput(row.end),
+          })),
+          breaks: breaks.map((row) => ({
+            ...row,
+            start: fromLocalInput(row.start),
+            end: fromLocalInput(row.end),
+          })),
+          rate_minor: rateMinor,
+          currency,
+          basis: basis.trim(),
+        },
+        me.id,
+      );
+      setMessage(
+        "Saved revision " +
+          saved.revision +
+          " · " +
+          formatDuration(saved.eligible_seconds) +
+          " eligible · " +
+          (saved.estimated_cost_minor === null
+            ? "cost unknown"
+            : formatMinor(saved.estimated_cost_minor, saved.currency)),
+      );
+      setRefresh((n) => n + 1);
+    } catch (e) {
+      setError(
+        e instanceof Error ? e.message : "Shift record could not be saved.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <section className="dg-audit dg-cost" id="impact">
+      <div className="dg-strip">
+        <h2>Confirmed interruption &amp; impact</h2>
+        <button type="button" onClick={reset} disabled={busy}>
+          New shift record
+        </button>
+      </div>
+      <p>
+        Only operator-confirmed intervals inside the shift count. Planned breaks
+        are excluded, suspected time stays separate, and direct cost uses your
+        rate, currency and basis. Nothing is inferred from motion alone.
+      </p>
+      <div className="dg-cost-grid">
+        <label>
+          Shift name
+          <input
+            value={label}
+            maxLength={80}
+            onChange={(e) => setLabel(e.target.value)}
+            placeholder="Line 2 · Shift A"
+          />
+        </label>
+        <label>
+          Shift start
+          <input
+            type="datetime-local"
+            step="1"
+            value={shiftStart}
+            onChange={(e) => setShiftStart(e.target.value)}
+          />
+        </label>
+        <label>
+          Shift end
+          <input
+            type="datetime-local"
+            step="1"
+            value={shiftEnd}
+            onChange={(e) => setShiftEnd(e.target.value)}
+          />
+        </label>
+      </div>
+      <fieldset>
+        <legend>Interruptions</legend>
+        {rows.length === 0 && (
+          <p>
+            No interruptions recorded. Add confirmed, suspected or dismissed
+            time.
+          </p>
+        )}
+        {rows.map((row, index) => (
+          <div className="dg-cost-row" key={row.id}>
+            <label>
+              Interruption {index + 1} start
+              <input
+                type="datetime-local"
+                step="1"
+                value={row.start}
+                onChange={(e) =>
+                  setRows((old) =>
+                    old.map((item) =>
+                      item.id === row.id
+                        ? { ...item, start: e.target.value }
+                        : item,
+                    ),
+                  )
+                }
+              />
+            </label>
+            <label>
+              Interruption {index + 1} end
+              <input
+                type="datetime-local"
+                step="1"
+                value={row.end}
+                onChange={(e) =>
+                  setRows((old) =>
+                    old.map((item) =>
+                      item.id === row.id
+                        ? { ...item, end: e.target.value }
+                        : item,
+                    ),
+                  )
+                }
+              />
+            </label>
+            <label>
+              Interruption {index + 1} status
+              <select
+                value={row.status}
+                onChange={(e) =>
+                  setRows((old) =>
+                    old.map((item) =>
+                      item.id === row.id
+                        ? {
+                            ...item,
+                            status: e.target.value as IntervalStatus,
+                          }
+                        : item,
+                    ),
+                  )
+                }
+              >
+                <option value="confirmed">Confirmed</option>
+                <option value="suspected">Suspected</option>
+                <option value="dismissed">Dismissed</option>
+              </select>
+            </label>
+            <label>
+              Interruption {index + 1} label
+              <input
+                value={row.label}
+                maxLength={120}
+                onChange={(e) =>
+                  setRows((old) =>
+                    old.map((item) =>
+                      item.id === row.id
+                        ? { ...item, label: e.target.value }
+                        : item,
+                    ),
+                  )
+                }
+                placeholder="Filler jam"
+              />
+            </label>
+            <button
+              type="button"
+              aria-label={"Remove interruption " + (index + 1)}
+              onClick={() =>
+                setRows((old) => old.filter((item) => item.id !== row.id))
+              }
+            >
+              Remove
+            </button>
+          </div>
+        ))}
+        <button type="button" onClick={addRow}>
+          Add interruption
+        </button>
+      </fieldset>
+      <fieldset>
+        <legend>Planned breaks</legend>
+        {breaks.length === 0 && (
+          <p>No planned breaks. Add them to exclude planned downtime.</p>
+        )}
+        {breaks.map((row, index) => (
+          <div className="dg-cost-row" key={row.id}>
+            <label>
+              Planned break {index + 1} start
+              <input
+                type="datetime-local"
+                step="1"
+                value={row.start}
+                onChange={(e) =>
+                  setBreaks((old) =>
+                    old.map((item) =>
+                      item.id === row.id
+                        ? { ...item, start: e.target.value }
+                        : item,
+                    ),
+                  )
+                }
+              />
+            </label>
+            <label>
+              Planned break {index + 1} end
+              <input
+                type="datetime-local"
+                step="1"
+                value={row.end}
+                onChange={(e) =>
+                  setBreaks((old) =>
+                    old.map((item) =>
+                      item.id === row.id
+                        ? { ...item, end: e.target.value }
+                        : item,
+                    ),
+                  )
+                }
+              />
+            </label>
+            <button
+              type="button"
+              aria-label={"Remove break " + (index + 1)}
+              onClick={() =>
+                setBreaks((old) => old.filter((item) => item.id !== row.id))
+              }
+            >
+              Remove
+            </button>
+          </div>
+        ))}
+        <button type="button" onClick={addBreak}>
+          Add planned break
+        </button>
+      </fieldset>
+      <div className="dg-cost-grid">
+        <label>
+          Cost rate per minute
+          <input
+            inputMode="decimal"
+            value={rateText}
+            onChange={(e) => setRateText(e.target.value)}
+            placeholder="600 (leave blank if unknown)"
+          />
+        </label>
+        <label>
+          Currency
+          <select
+            value={currency}
+            onChange={(e) => setCurrency(e.target.value)}
+          >
+            <option value="INR">INR (₹)</option>
+            <option value="USD">USD ($)</option>
+            <option value="EUR">EUR (€)</option>
+          </select>
+        </label>
+        <label>
+          Rate basis
+          <input
+            value={basis}
+            maxLength={300}
+            onChange={(e) => setBasis(e.target.value)}
+            placeholder="Site estimate supplied by supervisor"
+          />
+        </label>
+      </div>
+      <dl className="dg-cost-result" aria-live="polite">
+        <div>
+          <dt>Confirmed interval union</dt>
+          <dd>
+            {formatDuration(result.confirmedSeconds)} ({result.confirmedSeconds}
+            s)
+          </dd>
+        </div>
+        <div>
+          <dt>Planned breaks excluded</dt>
+          <dd>
+            {formatDuration(result.plannedExcludedSeconds)} (
+            {result.plannedExcludedSeconds}s)
+          </dd>
+        </div>
+        <div>
+          <dt>Eligible confirmed time</dt>
+          <dd>
+            {formatDuration(result.eligibleSeconds)} ({result.eligibleSeconds}s)
+          </dd>
+        </div>
+        <div>
+          <dt>Suspected, not counted</dt>
+          <dd>
+            {formatDuration(result.suspectedSeconds)} ({result.suspectedSeconds}
+            s)
+          </dd>
+        </div>
+        <div>
+          <dt>Estimated direct cost</dt>
+          <dd>{costText}</dd>
+        </div>
+      </dl>
+      {errors.length > 0 && (
+        <ul role="alert" className="dg-cost-errors">
+          {errors.map((item) => (
+            <li key={item}>{item}</li>
+          ))}
+        </ul>
+      )}
+      <div className="dg-strip">
+        <button
+          type="button"
+          onClick={save}
+          disabled={busy || errors.length > 0}
+        >
+          {busy ? "Saving…" : "Save shift record"}
+        </button>
+        <span>
+          Revisions are kept. Saving unchanged data does not add a revision.
+        </span>
+      </div>
+      {message && <p role="status">{message}</p>}
+      {error && <p role="alert">{error}</p>}
+      <div className="dg-strip">
+        <strong>Saved shift records</strong>
+        <span>Only your own records are listed.</span>
+      </div>
+      {listError ? (
+        <p role="alert">
+          {listError}{" "}
+          <button type="button" onClick={() => setRefresh((n) => n + 1)}>
+            Retry
+          </button>
+        </p>
+      ) : records.length === 0 ? (
+        <p>No saved shift records yet.</p>
+      ) : (
+        <ul className="dg-cost-records">
+          {records.slice(0, 5).map((record) => (
+            <li key={record.id}>
+              <span>
+                {record.label || "Unnamed shift"} ·{" "}
+                {new Date(record.shift_start).toLocaleString()} · revision{" "}
+                {record.revision} · {formatDuration(record.eligible_seconds)} ·{" "}
+                {record.estimated_cost_minor === null
+                  ? "cost unknown"
+                  : formatMinor(record.estimated_cost_minor, record.currency)}
+              </span>
+              <button type="button" onClick={() => open(record)}>
+                Open
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}

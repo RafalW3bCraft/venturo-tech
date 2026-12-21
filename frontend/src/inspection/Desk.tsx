@@ -24,6 +24,7 @@ import {
   type Zone,
 } from "./signals";
 import Monitor from "./Monitor";
+import CostPanel from "./CostPanel";
 import Presets from "./Presets";
 import { Run, counted } from "./session";
 import { download, guardSession, type Member } from "./work";
@@ -80,7 +81,7 @@ function explain(r: Trace) {
     return `Edge detail was ${r.detail}%, below 0.7%. Check the view for blur or obstruction.`;
   return `${r.change}% of sampled pixels changed. That ${r.change >= r.threshold ? "met or exceeded" : "fell below"} the ${r.threshold}% threshold.`;
 }
-function report(rows: Trace[]) {
+function report(rows: Trace[], impact = "") {
   const lines = rows.map((r) =>
     [
       r.at + "  /  " + r.id,
@@ -159,6 +160,7 @@ function report(rows: Trace[]) {
           rows.filter((r) => !r.local && !r.verdict).length +
           ".\n" +
           "Readings indicate visibility or movement. Check the original footage before acting. Times refer to media playback.\n\n" +
+          (impact ? impact + "\n\n" : "") +
           lines.join("\n\n"),
       ],
       { type: "text/plain" },
@@ -195,6 +197,7 @@ export default function Desk({ member }: { member: Member }) {
     [verdict, setVerdict] = useState("");
   const draft = useRef<Rule | null>(null);
   const run = useRef<Run | null>(null);
+  const impact = useRef("");
   const limitRef = useRef(limit);
   useEffect(() => {
     limitRef.current = limit;
@@ -914,7 +917,10 @@ export default function Desk({ member }: { member: Member }) {
             <section className="dg-audit" id="decisions">
               <div className="dg-strip">
                 <h2>Decision log ({rows.length})</h2>
-                <button disabled={!active} onClick={() => report(rows)}>
+                <button
+                  disabled={!active}
+                  onClick={() => report(rows, impact.current)}
+                >
                   <Download size={16} /> Export report
                 </button>
               </div>
@@ -1164,6 +1170,12 @@ export default function Desk({ member }: { member: Member }) {
               )}
             </section>
           </div>
+          <CostPanel
+            me={member}
+            onSummary={(text) => {
+              impact.current = text;
+            }}
+          />
           <Monitor
             run={run.current}
             draft={draft}
@@ -1171,7 +1183,7 @@ export default function Desk({ member }: { member: Member }) {
             capture={() => !auto && !!capture()}
             report={() => {
               if (!rows.length) return false;
-              report(rows);
+              report(rows, impact.current);
               return true;
             }}
             sustained={run.current?.sustained ?? false}
@@ -1214,7 +1226,11 @@ export default function Desk({ member }: { member: Member }) {
           Current desk settings shown above. The summary records settings at
           each event. Check the original video before drawing conclusions.
         </p>
-        <pre>{run.current?.text() ?? "No sampled video."}</pre>
+        <pre>
+          {(run.current?.text() ?? "No sampled video.") +
+            "\n\nConfirmed interruption & impact\n" +
+            (impact.current || "No impact record.")}
+        </pre>
         <h2>Decisions in this tab · all sources</h2>
         {rows.map((r) => (
           <p key={r.id}>
