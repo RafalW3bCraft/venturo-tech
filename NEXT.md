@@ -40,7 +40,8 @@ docker build -t venturo-forge-2027:local .   # succeeded; container smoke passed
   `vt_mfa_recovery`, single-use, regenerable via password + code) and
   sign-in support for recovery codes. R-27 updated; gate 21 still BLOCKED
   for enforcement/admin MFA, retention and independent review.
-- Python tests now 140; suite total 25 browser tests.
+- Python tests now 140; suite total 25 browser tests. Kane assistant guard
+  objective re-run on the latest build and passed (session `52d7bd4a-49cc-42ee-b067-6ae767039d98`).
 
 ## Loop iteration · shared PostgreSQL rate limiting
 

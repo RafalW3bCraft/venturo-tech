@@ -41,6 +41,14 @@
   appeared in the chat. A transient `whoami` "Couldn't verify" at the start of
   the iteration cleared before this run.
 
+## Run 6 · passed after MFA recovery-code changes
+
+- Session: `52d7bd4a-49cc-42ee-b067-6ae767039d98`
+- Result: `run_end` status `passed`, duration 147.8s, bifurcated 2 runs
+- Verified on the latest build: reply mentioned connecting or playing a
+  source (`assistant_reply_source_guidance: true`) and no Confirm change
+  button appeared (`confirm_change_button_visible: false`).
+
 ## Rerun command (when Kane verification is available)
 
 ```sh
