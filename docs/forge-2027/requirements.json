@@ -217,26 +217,28 @@
       ],
       "dependencies": [],
       "test_ids": [
-        "frontend/tests/product/workflows.spec.ts::Production navigation and accessibility 320"
+        "frontend/tests/product/workflows.spec.ts::Production navigation and accessibility 320",
+        "frontend/tests/product/camera.spec.ts::Device camera connects, samples frames and disconnects cleanly"
       ],
       "status": "BLOCKED",
-      "result": "Software paths exist; fresh physical device and camera permission test not run this cycle. Historical software evidence is not treated as fresh.",
+      "result": "Software camera path verified in Chromium with the fake media device: connect, sampling, capture, disconnect and track release all pass. Physical permission denial, busy device and unplug remain unverified hardware checks.",
       "environment": "Debian Linux; Python 3.13.5 (.venv); Node 22.24.0; disposable PostgreSQL 17.12 at 127.0.0.1:55432; Playwright 1.55 Chromium 1259; kane-cli 0.10.20",
       "revision": "77beba37429fbcf2660f0cf3f3a247bda1b924b0",
       "evidence_refs": [
         "docs/contextcon/VERIFICATION.md"
       ],
-      "remaining_risk": "Physical camera behaviour is unverified (gate 17).",
+      "remaining_risk": "Emulated device evidence stays separate from a physical USB/IP camera test (gate 17).",
       "owner": "Site operator",
       "next_action": "Test with a site USB/IP camera and record permission/unplug results.",
       "layers": {
         "required_behavior": "BLOCKED",
         "browser_interactive": "NOT RUN",
-        "playwright": "NOT RUN",
+        "playwright": "PASS",
         "kane": "NOT RUN",
         "api": "NOT RUN",
         "external_provider": "NOT RUN",
-        "hardware": "BLOCKED"
+        "hardware": "BLOCKED",
+        "browser": "PASS"
       }
     },
     {

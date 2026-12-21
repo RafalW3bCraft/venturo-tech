@@ -71,6 +71,14 @@ intentional). Fix: the fixture now uses 12 s of normal movement plus 12 s of a
 repeated frame (`loop=144:start=144`, 24 s clip). The affected test passed
 after the fix and the full suite was rerun.
 
+## Emulated device camera evidence
+
+`frontend/tests/product/camera.spec.ts` uses Chromium's
+`--use-fake-device-for-media-stream` / `--use-fake-ui-for-media-stream`
+launch flags: connect camera, playing status, capture decision, disconnect and
+`srcObject === null` track release all pass. This is software emulation, kept
+separate from the physical camera gate.
+
 ## Account, credits, admin and desk feature browser evidence
 
 - `frontend/tests/product/account-flows.spec.ts`: sessions list and end-others
@@ -94,7 +102,7 @@ after the fix and the full suite was rerun.
   in Chromium; second context reviewer opens the read-only record, sees
   disabled fields and Save, verifies ₹300.00 for 30 eligible seconds; owner
   revokes and reviewer loses access after reload.
-- Fresh suites: 137 Python tests, 52 Vitest, 16 Playwright product tests.
+- Fresh suites: 137 Python tests, 52 Vitest, 21 Playwright product tests (including the emulated camera journey).
 
 ## ECC audit
 

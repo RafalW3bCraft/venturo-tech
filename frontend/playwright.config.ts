@@ -10,6 +10,12 @@ export default defineConfig({
     viewport: { width: 1440, height: 1000 },
     launchOptions: {
       executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE,
+      // Chromium's fake media device lets the camera journey run without
+      // hardware; physical device tests remain a separate hardware layer.
+      args: [
+        "--use-fake-device-for-media-stream",
+        "--use-fake-ui-for-media-stream",
+      ],
     },
     trace: "retain-on-failure",
   },

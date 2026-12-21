@@ -34,6 +34,11 @@ docker build -t venturo-forge-2027:local .   # succeeded; container smoke passed
   external (Render migration, physical camera/HLS, email/speaker, live
   identities, labeled footage, security review) or deferred (Hindi/Tamil).
 
+## Loop iteration · emulated camera journey
+
+- Added `camera.spec.ts` using Chromium fake media device flags; suite total
+  is 21 product browser tests.
+
 ## Loop iteration · browser coverage expansion (continued)
 
 - Fixed a timing flake in the assistant low-motion fixture (12 s movement +
@@ -51,7 +56,7 @@ docker build -t venturo-forge-2027:local .   # succeeded; container smoke passed
 - Playwright webServer now sets a test-only administrator identity
   (`owner@example.invalid` / fixed test password) for Access management tests;
   no production credentials are involved.
-- Full browser suite now 19 tests.
+- Full browser suite now 21 tests (19 after coverage expansion, 20 with keyboard-only, 21 with the emulated camera journey).
 
 ## Unresolved failures / blockers
 
