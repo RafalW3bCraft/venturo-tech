@@ -34,9 +34,9 @@ docker build -t venturo-forge-2027:local .   # succeeded; container smoke passed
 - ECC-guided audit in `docs/forge-2027/AUDIT.md`; two HIGH findings fixed
   (stable `recordImpact` callback; scoped `aria-live`), 52 Vitest and 15
   Playwright product tests passed after the fixes.
-- Kane passed: signed-out, impact guard, overview. Kane assistant objective
-  blocked by provider `whoami` fetch failure; rerun command in
-  `docs/forge-2027/kane/assistant-threshold.md`.
+- Kane passed: signed-out, impact guard, overview and assistant no-source
+  guard (after an earlier objective-design failure and a temporary provider
+  verification outage; rerun command in `kane/assistant-threshold.md`).
 - Policies in `docs/POLICIES.md`; comparable products in
   `docs/forge-2027/COMPETITIVE.md`; copyright attribution to RafalW3bCraft
   added to README, landing footer and docs.

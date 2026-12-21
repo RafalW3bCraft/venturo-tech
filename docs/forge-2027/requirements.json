@@ -434,7 +434,7 @@
         "frontend/src/inspection/agent.test.ts::converts mixed setup and notification requests into a single reviewable rule"
       ],
       "status": "PASS",
-      "result": "Fresh Playwright assistant tests passed at 390 and 1363 px; Kane no-source guard objective failed on objective design then hit a Kane provider verification failure (fetch failed) and is not counted as a pass.",
+      "result": "Fresh Playwright assistant tests passed at 390 and 1363 px; Kane no-source guard objective passed after Kane verification recovered (run_end passed, 117.1s; reply mentioned playing a source and no Confirm change button appeared).",
       "environment": "Debian Linux; Python 3.13.5 (.venv); Node 22.24.0; disposable PostgreSQL 17.12 at 127.0.0.1:55432; Playwright 1.55 Chromium 1259; kane-cli 0.10.20",
       "revision": "77beba37429fbcf2660f0cf3f3a247bda1b924b0",
       "evidence_refs": [
@@ -448,7 +448,7 @@
         "required_behavior": "PASS",
         "browser_interactive": "PASS",
         "playwright": "PASS",
-        "kane": "BLOCKED",
+        "kane": "PASS",
         "api": "NOT RUN",
         "external_provider": "NOT RUN",
         "hardware": "NOT RUN"
@@ -1158,7 +1158,7 @@
       "dependencies": [],
       "test_ids": [],
       "status": "PASS",
-      "result": "Signed-out objective passed (session f183ba55); overview objective passed (session f5a712a8); impact guard objective passed (session 2084e1f6) after fixing a full-shift default exposed by an earlier failed run; assistant threshold objective failed on objective design and later Kane verification failed with fetch failed, so no further Kane runs were counted.",
+      "result": "Kane objectives passed: signed-out (f183ba55), overview (f5a712a8), impact guard (2084e1f6), assistant no-source guard (after an earlier objective-design failure and a temporary Kane verification outage). Impact run 1 exposed a full-shift default that was fixed.",
       "environment": "Debian Linux; Python 3.13.5 (.venv); Node 22.24.0; disposable PostgreSQL 17.12 at 127.0.0.1:55432; Playwright 1.55 Chromium 1259; kane-cli 0.10.20",
       "revision": "77beba37429fbcf2660f0cf3f3a247bda1b924b0",
       "evidence_refs": [
@@ -1167,7 +1167,7 @@
         "docs/forge-2027/kane/overview.md",
         "docs/forge-2027/kane/signed-out.md"
       ],
-      "remaining_risk": "Kane provider verification is currently failing (whoami fetch failed); remaining objectives need a rerun when restored.",
+      "remaining_risk": "Kane credits consumed; remaining journeys need approved budget. Provider verification can fail transiently.",
       "owner": "Venturo engineering",
       "next_action": "Run remaining Kane objectives only with approved budget.",
       "layers": {

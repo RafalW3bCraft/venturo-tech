@@ -24,6 +24,14 @@
   Kane CLI/provider-side verification failure rather than an application
   failure.
 
+## Run 4 · passed after Kane verification recovered
+
+- Session: `406548fd-6d98-4cc3-9d80-629496b885bd`
+- Result: `run_end` status `passed`, duration 117.1s, bifurcated 2 runs
+- Verified: with no source connected, `set threshold to 5%` produced a reply
+  mentioning playing a source (`assistant_reply_source_guidance: true`) and no
+  Confirm change button appeared (`confirm_change_button_visible: false`).
+
 ## Rerun command (when Kane verification is available)
 
 ```sh
