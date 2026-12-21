@@ -64,12 +64,30 @@ test("Two-factor authentication setup, sign-in challenge and disable", async ({
     "Two-factor authentication enabled",
   );
   await expect(section).toContainText("Two-factor authentication is on");
+  const recoveryList = section.getByLabel("Recovery codes").locator("li");
+  await expect(recoveryList).toHaveCount(8);
+  const recoveryCodes = (await recoveryList.allInnerTexts()).map((code) =>
+    code.trim(),
+  );
 
-  // Signing in without the code is refused; the authenticator code succeeds.
+  // Signing in without a code is refused; a recovery code works once.
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
   await page.getByLabel("Email address").fill(email);
   await page.getByLabel("Password", { exact: true }).fill(password);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByRole("alert")).toContainText(
+    "Authenticator code required or invalid.",
+  );
+  await page.getByLabel("Authenticator code").fill(recoveryCodes[0]);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(
+    page.getByRole("heading", { name: "My workspace" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await page.getByLabel("Email address").fill(email);
+  await page.getByLabel("Password", { exact: true }).fill(password);
+  await page.getByLabel("Authenticator code").fill(recoveryCodes[0]);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("alert")).toContainText(
     "Authenticator code required or invalid.",
@@ -80,7 +98,18 @@ test("Two-factor authentication setup, sign-in challenge and disable", async ({
     page.getByRole("heading", { name: "My workspace" }),
   ).toBeVisible();
 
-  // Disabling requires the current password and a valid code.
+  // Regenerating recovery codes and disabling require password plus code.
+  await section.getByLabel("Current password").fill(password);
+  await section.getByLabel("Authenticator code").fill(totp(secret));
+  await section
+    .getByRole("button", { name: "Regenerate recovery codes" })
+    .click();
+  await expect(section.getByRole("status")).toContainText(
+    "Recovery codes regenerated",
+  );
+  await expect(recoveryList).toHaveCount(8);
+  const regenerated = await recoveryList.allInnerTexts();
+  expect(regenerated[0].trim()).not.toBe(recoveryCodes[1]);
   await section.getByLabel("Current password").fill(password);
   await section.getByLabel("Authenticator code").fill(totp(secret));
   await section.getByRole("button", { name: "Disable two-factor" }).click();

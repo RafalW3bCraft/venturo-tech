@@ -722,3 +722,47 @@ def test_throttle_is_shared_in_postgres(clients):
     with ws.database() as db:
         db.execute("delete from vt_throttle")
     assert u.post("/api/work/login", json=creds).status_code == 200
+
+
+def test_mfa_recovery_codes_are_one_time_and_regenerable(clients):
+    u, _a = clients
+    assert u.post("/api/work/register", json=creds).is_success
+    secret = u.post("/api/work/mfa/setup", json={}).json()["secret"]
+    enabled = u.post("/api/work/mfa/enable", json={"code": ws.totp_code(secret)})
+    assert enabled.status_code == 200
+    codes = enabled.json()["recovery_codes"]
+    assert len(codes) == 8 and len(set(codes)) == 8
+    assert u.post("/api/work/logout", json={}).is_success
+    assert u.post("/api/work/login", json=creds).status_code == 401
+    assert u.post("/api/work/login", json={**creds, "code": codes[0]}).status_code == 200
+    assert u.post("/api/work/logout", json={}).is_success
+    # A recovery code works once.
+    assert u.post("/api/work/login", json={**creds, "code": codes[0]}).status_code == 401
+    assert u.post("/api/work/login", json={**creds, "code": codes[1]}).status_code == 200
+    assert (
+        u.post(
+            "/api/work/mfa/recovery",
+            json={"password": "wrong password long enough", "code": ws.totp_code(secret)},
+        ).status_code
+        == 403
+    )
+    regen = u.post(
+        "/api/work/mfa/recovery",
+        json={"password": creds["password"], "code": ws.totp_code(secret)},
+    )
+    assert regen.status_code == 200
+    fresh = regen.json()["recovery_codes"]
+    assert len(fresh) == 8 and not set(fresh) & set(codes)
+    assert u.post("/api/work/logout", json={}).is_success
+    # Regeneration invalidates older unused codes.
+    assert u.post("/api/work/login", json={**creds, "code": codes[2]}).status_code == 401
+    assert u.post("/api/work/login", json={**creds, "code": fresh[0]}).status_code == 200
+    assert (
+        u.post(
+            "/api/work/mfa/disable",
+            json={"password": creds["password"], "code": ws.totp_code(secret)},
+        ).status_code
+        == 200
+    )
+    assert u.post("/api/work/logout", json={}).is_success
+    assert u.post("/api/work/login", json=creds).status_code == 200

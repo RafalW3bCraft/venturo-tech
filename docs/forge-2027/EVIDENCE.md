@@ -84,8 +84,12 @@ after the fix and the full suite was rerun.
   and otpauth URI, wrong code rejected, enable, login refused without code,
   login accepted with a fresh TOTP code, disable requires password and code,
   then password-only login works again.
+- `test_mfa_recovery_codes_are_one_time_and_regenerable`: eight codes issued
+  on enable, each works once, regeneration requires password plus code and
+  invalidates old codes, disable clears them.
 - `frontend/tests/product/mfa.spec.ts`: same lifecycle in Chromium through
-  the workspace UI and sign-in form using a Node TOTP implementation.
+  the workspace UI and sign-in form using a Node TOTP implementation,
+  including recovery-code login, reuse rejection and regeneration.
 
 ## Presets and interval-scoring browser evidence
 

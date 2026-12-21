@@ -62,6 +62,7 @@ export default function Account() {
   const [mfaBusy, setMfaBusy] = useState(false);
   const [mfaMessage, setMfaMessage] = useState("");
   const [mfaError, setMfaError] = useState("");
+  const [recoveryCodes, setRecoveryCodes] = useState<string[]>([]);
   const [sessions, setSessions] = useState<Session[]>([]),
     [events, setEvents] = useState<Observation[]>([]),
     [users, setUsers] = useState<User[]>([]),
@@ -149,17 +150,20 @@ export default function Account() {
     setMfaError("");
     setMfaMessage("");
     try {
-      const res = await request<{ secret?: string; uri?: string }>(
-        path,
-        body,
-        user.id,
-      );
+      const res = await request<{
+        secret?: string;
+        uri?: string;
+        recovery_codes?: string[];
+      }>(path, body, user.id);
       if (path === "mfa/setup" && res.secret && res.uri) {
         setMfaSetup({ secret: res.secret, uri: res.uri });
+        setRecoveryCodes([]);
         setMfaCode("");
       }
+      if (res.recovery_codes) setRecoveryCodes(res.recovery_codes);
       if (path === "mfa/enable" || path === "mfa/disable") {
         setMfaSetup(undefined);
+        if (path === "mfa/disable") setRecoveryCodes([]);
         setMfaCode("");
         setMfaPassword("");
       }
@@ -266,10 +270,9 @@ export default function Account() {
                 Authenticator code
                 <input
                   name="code"
-                  inputMode="numeric"
                   autoComplete="one-time-code"
-                  maxLength={6}
-                  placeholder="Only if two-factor is enabled"
+                  maxLength={16}
+                  placeholder="6-digit code or recovery code"
                 />
               </label>
               <p>Use 15 to 128 characters. Sessions expire after 12 hours.</p>
@@ -647,20 +650,36 @@ export default function Account() {
                               onChange={(e) => setMfaCode(e.target.value)}
                             />
                           </label>
-                          <button
-                            disabled={
-                              mfaBusy || mfaCode.length !== 6 || !mfaPassword
-                            }
-                            onClick={() =>
-                              mfa(
-                                "mfa/disable",
-                                { password: mfaPassword, code: mfaCode },
-                                "Two-factor authentication disabled.",
-                              )
-                            }
-                          >
-                            Disable two-factor
-                          </button>
+                          <div className="vt-controls">
+                            <button
+                              disabled={
+                                mfaBusy || mfaCode.length !== 6 || !mfaPassword
+                              }
+                              onClick={() =>
+                                mfa(
+                                  "mfa/disable",
+                                  { password: mfaPassword, code: mfaCode },
+                                  "Two-factor authentication disabled.",
+                                )
+                              }
+                            >
+                              Disable two-factor
+                            </button>
+                            <button
+                              disabled={
+                                mfaBusy || mfaCode.length < 6 || !mfaPassword
+                              }
+                              onClick={() =>
+                                mfa(
+                                  "mfa/recovery",
+                                  { password: mfaPassword, code: mfaCode },
+                                  "Recovery codes regenerated. Save them now.",
+                                )
+                              }
+                            >
+                              Regenerate recovery codes
+                            </button>
+                          </div>
                         </>
                       ) : (
                         <>
@@ -720,6 +739,21 @@ export default function Account() {
                             </>
                           )}
                         </>
+                      )}
+                      {recoveryCodes.length > 0 && (
+                        <div>
+                          <p>
+                            Save these one-time recovery codes. They will not be
+                            shown again.
+                          </p>
+                          <ul aria-label="Recovery codes">
+                            {recoveryCodes.map((item) => (
+                              <li key={item}>
+                                <code>{item}</code>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
                       )}
                       {mfaMessage && <p role="status">{mfaMessage}</p>}
                       {mfaError && <p role="alert">{mfaError}</p>}

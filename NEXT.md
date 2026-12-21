@@ -34,6 +34,14 @@ docker build -t venturo-forge-2027:local .   # succeeded; container smoke passed
   external (Render migration, physical camera/HLS, email/speaker, live
   identities, labeled footage, security review) or deferred (Hindi/Tamil).
 
+## Loop iteration · MFA recovery codes
+
+- Added one-time recovery codes (eight per enrollment, hashed in
+  `vt_mfa_recovery`, single-use, regenerable via password + code) and
+  sign-in support for recovery codes. R-27 updated; gate 21 still BLOCKED
+  for enforcement/admin MFA, retention and independent review.
+- Python tests now 140; suite total 25 browser tests.
+
 ## Loop iteration · shared PostgreSQL rate limiting
 
 - Replaced process-local throttle counters with a PostgreSQL `vt_throttle`

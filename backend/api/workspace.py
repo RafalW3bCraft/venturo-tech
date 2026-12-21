@@ -85,6 +85,11 @@ CREATE INDEX IF NOT EXISTS vt_shift_cost_share_recipient ON vt_shift_cost_shares
 CREATE TABLE IF NOT EXISTS vt_throttle (
  key text primary key, window_end timestamptz not null, count integer not null);
 CREATE INDEX IF NOT EXISTS vt_throttle_end ON vt_throttle(window_end);
+CREATE TABLE IF NOT EXISTS vt_mfa_recovery (
+ id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+ uid bigint not null references vt_users(id) on delete cascade,
+ code_hash text not null, used timestamptz, created timestamptz not null default now());
+CREATE INDEX IF NOT EXISTS vt_mfa_recovery_owner ON vt_mfa_recovery(uid, used);
 """
 
 
@@ -345,12 +350,22 @@ def login(data: Login, response: Response):
                 and u
                 and u["enabled"]
             ):
-                if u["mfa_enabled"] and not totp_valid(
-                    u["totp_secret"] or "", (data.code or "").strip()
-                ):
-                    raise HTTPException(
-                        401, "Authenticator code required or invalid."
-                    )
+                if u["mfa_enabled"]:
+                    supplied = (data.code or "").strip()
+                    if not totp_valid(u["totp_secret"] or "", supplied):
+                        normalized = digest(
+                            supplied.replace("-", "").replace(" ", "").upper()
+                        )
+                        used = db.execute(
+                            """update vt_mfa_recovery set used=now()
+                            where uid=%s and code_hash=%s and used is null
+                            returning id""",
+                            (u["id"], normalized),
+                        ).fetchone()
+                        if not used:
+                            raise HTTPException(
+                                401, "Authenticator code required or invalid."
+                            )
                 return issue(db, u, response)
     raise HTTPException(
         401, "Sign-in failed. Check credentials or contact your administrator."
@@ -546,6 +561,7 @@ def mfa_setup(u: Annotated[dict, Depends(session)]):
             "update vt_users set totp_secret=%s, mfa_enabled=false where id=%s",
             (secret, u["id"]),
         )
+        db.execute("delete from vt_mfa_recovery where uid=%s", (u["id"],))
     label = urllib.parse.quote("Venturo Tech:" + u["email"])
     return {
         "secret": secret,
@@ -555,6 +571,36 @@ def mfa_setup(u: Annotated[dict, Depends(session)]):
         + secret
         + "&issuer=Venturo%20Tech&digits=6&period=30",
     }
+
+
+RECOVERY_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+
+
+def issue_recovery_codes(db, uid: int) -> list[str]:
+    db.execute("delete from vt_mfa_recovery where uid=%s", (uid,))
+    codes = []
+    for _ in range(8):
+        raw = "".join(secrets.choice(RECOVERY_ALPHABET) for _ in range(8))
+        code = raw[:4] + "-" + raw[4:]
+        db.execute(
+            "insert into vt_mfa_recovery(uid,code_hash) values(%s,%s)",
+            (uid, digest(raw)),
+        )
+        codes.append(code)
+    return codes
+
+
+def consume_recovery_code(db, uid: int, supplied: str) -> bool:
+    normalized = supplied.replace("-", "").replace(" ", "").upper()
+    if len(normalized) != 8:
+        return False
+    return bool(
+        db.execute(
+            """update vt_mfa_recovery set used=now()
+            where uid=%s and code_hash=%s and used is null returning id""",
+            (uid, digest(normalized)),
+        ).fetchone()
+    )
 
 
 class MfaCode(Form):
@@ -580,7 +626,8 @@ def mfa_enable(data: MfaCode, u: Annotated[dict, Depends(session)]):
         db.execute(
             "update vt_users set mfa_enabled=true where id=%s", (u["id"],)
         )
-    return {"ok": True, "enabled": True}
+        codes = issue_recovery_codes(db, u["id"])
+    return {"ok": True, "enabled": True, "recovery_codes": codes}
 
 
 class MfaDisable(Form):
@@ -613,4 +660,38 @@ def mfa_disable(data: MfaDisable, u: Annotated[dict, Depends(session)]):
             "update vt_users set mfa_enabled=false, totp_secret=null where id=%s",
             (u["id"],),
         )
+        db.execute("delete from vt_mfa_recovery where uid=%s", (u["id"],))
     return {"ok": True, "enabled": False}
+
+
+class MfaRecovery(Form):
+    password: SecretStr = Field(min_length=15, max_length=128)
+    code: str = Field(min_length=6, max_length=16)
+
+
+@router.post("/mfa/recovery")
+def mfa_recovery(data: MfaRecovery, u: Annotated[dict, Depends(session)]):
+    if u["role"] == "admin":
+        raise HTTPException(
+            403, "Rotate the administrator password in hosting settings."
+        )
+    throttle(("mfa", u["id"]), 10, 600)
+    with database() as db:
+        row = db.execute(
+            "select * from vt_users where id=%s and role!='admin' for update",
+            (u["id"],),
+        ).fetchone()
+        if not row or not row["mfa_enabled"]:
+            raise HTTPException(409, "Two-factor authentication is not enabled.")
+        salt, expected = row["verifier"].split(":")
+        if not secrets.compare_digest(
+            derive(data.password.get_secret_value(), salt), expected
+        ):
+            raise HTTPException(403, "Check your current password.")
+        supplied = data.code.strip()
+        if not totp_valid(
+            row["totp_secret"] or "", supplied
+        ) and not consume_recovery_code(db, u["id"], supplied):
+            raise HTTPException(400, "Check the 6-digit code and try again.")
+        codes = issue_recovery_codes(db, u["id"])
+    return {"ok": True, "recovery_codes": codes}

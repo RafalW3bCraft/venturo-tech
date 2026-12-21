@@ -155,5 +155,8 @@
   ],
   "POST /api/work/mfa/disable": [
     "tests/integration/test_workspace.py::test_totp_mfa_lifecycle"
+  ],
+  "POST /api/work/mfa/recovery": [
+    "tests/integration/test_workspace.py::test_mfa_recovery_codes_are_one_time_and_regenerable"
   ]
 }

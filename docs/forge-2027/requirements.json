@@ -1064,7 +1064,7 @@
       "dependencies": [],
       "test_ids": [],
       "status": "BLOCKED",
-      "result": "Optional TOTP MFA (R-27) and PostgreSQL-backed shared rate limiting (R-28) are now implemented and tested, but enforced/admin MFA, recovery codes, retention policy and independent security review remain outstanding; gate 21 stays BLOCKED.",
+      "result": "Optional TOTP MFA with one-time recovery codes (R-27) and PostgreSQL-backed shared rate limiting (R-28) are implemented and tested, but enforced/admin MFA, retention policy and independent security review remain outstanding; gate 21 stays BLOCKED.",
       "environment": "Debian Linux; Python 3.13.5 (.venv); Node 22.24.0; disposable PostgreSQL 17.12 at 127.0.0.1:55432; Playwright 1.55 Chromium 1259; kane-cli 0.10.20",
       "revision": "77beba37429fbcf2660f0cf3f3a247bda1b924b0",
       "evidence_refs": [
@@ -1191,7 +1191,8 @@
         "Enable rejects wrong code and accepts valid code",
         "Login requires code when enabled",
         "Disable requires password and valid code",
-        "Admin cannot enroll via member endpoint"
+        "Admin cannot enroll via member endpoint",
+        "Recovery codes are one-time and regenerable"
       ],
       "paths": [
         "backend/api/workspace.py",
@@ -1203,19 +1204,20 @@
       ],
       "test_ids": [
         "tests/integration/test_workspace.py::test_totp_mfa_lifecycle",
-        "frontend/tests/product/mfa.spec.ts::Two-factor authentication setup, sign-in challenge and disable"
+        "frontend/tests/product/mfa.spec.ts::Two-factor authentication setup, sign-in challenge and disable",
+        "tests/integration/test_workspace.py::test_mfa_recovery_codes_are_one_time_and_regenerable"
       ],
       "status": "PASS",
-      "result": "Fresh: 138 Python tests passed (including MFA lifecycle); MFA Playwright journey passed in Chromium.",
+      "result": "Fresh: 140 Python tests passed including MFA lifecycle and one-time recovery code regeneration; MFA browser journey covers enrollment, wrong-code rejection, sign-in challenge, recovery-code login/reuse rejection, regeneration and disable.",
       "environment": "Debian Linux; Python 3.13.5; Node 22.24.0; disposable PostgreSQL 17.12; Playwright 1.55; kane-cli 0.10.20",
       "revision": "4c9d3f8",
       "evidence_refs": [
         "docs/forge-2027/EVIDENCE.md",
         "docs/POLICIES.md"
       ],
-      "remaining_risk": "Optional for members only; not enforced, no recovery codes, admin uses env password rotation; no rate limit shared across instances.",
+      "remaining_risk": "Optional for members only; not enforced, admin uses env password rotation, no account recovery flow; independent review still required.",
       "owner": "Venturo engineering",
-      "next_action": "Add recovery codes and enforce MFA policy before industrial deployment; independent review still required.",
+      "next_action": "Add enforced MFA policy for production and independent review; recovery codes now available.",
       "layers": {
         "required_behavior": "PASS",
         "browser_interactive": "NOT RUN",

@@ -29,9 +29,12 @@
 1. In **My workspace**, under **Two-factor authentication**, choose **Set up
    authenticator**. Add the displayed secret to an authenticator app (or use
    the setup URI) and enter the 6-digit code to enable it.
-2. Sign-in then requires the current 6-digit code. Disabling requires your
-   current password and a valid code. The administrator account uses
-   hosting-managed password rotation instead.
+2. Save the eight one-time recovery codes shown once after enrollment. Each
+   code works a single sign-in if the authenticator is unavailable; regenerate
+   them from the workspace with your password and a current code.
+3. Sign-in then requires the current 6-digit code or an unused recovery code.
+   Disabling requires your current password and a valid code. The
+   administrator account uses hosting-managed password rotation instead.
 
 ## Record confirmed interruption and direct cost
 
