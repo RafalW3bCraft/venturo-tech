@@ -143,5 +143,17 @@
   ],
   "POST /api/work/costs/shifts/{rid}/shares/{recipient}/remove": [
     "tests/integration/test_costs.py::test_handover_share_is_scoped_read_only_and_revocable"
+  ],
+  "GET /api/work/mfa": [
+    "tests/integration/test_workspace.py::test_totp_mfa_lifecycle"
+  ],
+  "POST /api/work/mfa/setup": [
+    "tests/integration/test_workspace.py::test_totp_mfa_lifecycle"
+  ],
+  "POST /api/work/mfa/enable": [
+    "tests/integration/test_workspace.py::test_totp_mfa_lifecycle"
+  ],
+  "POST /api/work/mfa/disable": [
+    "tests/integration/test_workspace.py::test_totp_mfa_lifecycle"
   ]
 }

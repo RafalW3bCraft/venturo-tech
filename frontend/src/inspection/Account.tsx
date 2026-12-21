@@ -56,6 +56,12 @@ export default function Account() {
     [notice, say] = useState(""),
     [error, fail] = useState(""),
     [code, setCode] = useState("");
+  const [mfaSetup, setMfaSetup] = useState<{ secret: string; uri: string }>();
+  const [mfaCode, setMfaCode] = useState("");
+  const [mfaPassword, setMfaPassword] = useState("");
+  const [mfaBusy, setMfaBusy] = useState(false);
+  const [mfaMessage, setMfaMessage] = useState("");
+  const [mfaError, setMfaError] = useState("");
   const [sessions, setSessions] = useState<Session[]>([]),
     [events, setEvents] = useState<Observation[]>([]),
     [users, setUsers] = useState<User[]>([]),
@@ -135,6 +141,36 @@ export default function Account() {
       fail((e as Error).message);
     } finally {
       setBusy(false);
+    }
+  }
+  async function mfa(path: string, body: unknown, message: string) {
+    if (!user) return;
+    setMfaBusy(true);
+    setMfaError("");
+    setMfaMessage("");
+    try {
+      const res = await request<{ secret?: string; uri?: string }>(
+        path,
+        body,
+        user.id,
+      );
+      if (path === "mfa/setup" && res.secret && res.uri) {
+        setMfaSetup({ secret: res.secret, uri: res.uri });
+        setMfaCode("");
+      }
+      if (path === "mfa/enable" || path === "mfa/disable") {
+        setMfaSetup(undefined);
+        setMfaCode("");
+        setMfaPassword("");
+      }
+      setMfaMessage(message);
+      await reload();
+    } catch (e) {
+      setMfaError(
+        (e as Error).message || "Two-factor update failed. Try again.",
+      );
+    } finally {
+      setMfaBusy(false);
     }
   }
   function retry() {
@@ -224,6 +260,16 @@ export default function Account() {
                   name="password"
                   type="password"
                   autoComplete={creating ? "new-password" : "current-password"}
+                />
+              </label>
+              <label>
+                Authenticator code
+                <input
+                  name="code"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  maxLength={6}
+                  placeholder="Only if two-factor is enabled"
                 />
               </label>
               <p>Use 15 to 128 characters. Sessions expire after 12 hours.</p>
@@ -574,6 +620,110 @@ export default function Account() {
                         </form>
                       </section>
                     )}
+                    <section className="dg-audit">
+                      <h2>Two-factor authentication</h2>
+                      {user.mfa ? (
+                        <>
+                          <p>
+                            Two-factor authentication is on. Signing in requires
+                            a 6-digit authenticator code.
+                          </p>
+                          <label>
+                            Current password
+                            <input
+                              type="password"
+                              autoComplete="current-password"
+                              value={mfaPassword}
+                              onChange={(e) => setMfaPassword(e.target.value)}
+                            />
+                          </label>
+                          <label>
+                            Authenticator code
+                            <input
+                              inputMode="numeric"
+                              autoComplete="one-time-code"
+                              maxLength={6}
+                              value={mfaCode}
+                              onChange={(e) => setMfaCode(e.target.value)}
+                            />
+                          </label>
+                          <button
+                            disabled={
+                              mfaBusy || mfaCode.length !== 6 || !mfaPassword
+                            }
+                            onClick={() =>
+                              mfa(
+                                "mfa/disable",
+                                { password: mfaPassword, code: mfaCode },
+                                "Two-factor authentication disabled.",
+                              )
+                            }
+                          >
+                            Disable two-factor
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          <p>
+                            Add a 6-digit authenticator code to sign-in. Local
+                            inspection stays available.
+                          </p>
+                          {!mfaSetup ? (
+                            <button
+                              disabled={mfaBusy}
+                              onClick={() =>
+                                mfa(
+                                  "mfa/setup",
+                                  {},
+                                  "Authenticator secret created. Add it to your app, then enter the code.",
+                                )
+                              }
+                            >
+                              Set up authenticator
+                            </button>
+                          ) : (
+                            <>
+                              <p>
+                                Secret:{" "}
+                                <code aria-label="Authenticator secret">
+                                  {mfaSetup.secret}
+                                </code>
+                              </p>
+                              <details>
+                                <summary>Setup URI</summary>
+                                <p>
+                                  <code>{mfaSetup.uri}</code>
+                                </p>
+                              </details>
+                              <label>
+                                Authenticator code
+                                <input
+                                  inputMode="numeric"
+                                  autoComplete="one-time-code"
+                                  maxLength={6}
+                                  value={mfaCode}
+                                  onChange={(e) => setMfaCode(e.target.value)}
+                                />
+                              </label>
+                              <button
+                                disabled={mfaBusy || mfaCode.length !== 6}
+                                onClick={() =>
+                                  mfa(
+                                    "mfa/enable",
+                                    { code: mfaCode },
+                                    "Two-factor authentication enabled.",
+                                  )
+                                }
+                              >
+                                Enable two-factor
+                              </button>
+                            </>
+                          )}
+                        </>
+                      )}
+                      {mfaMessage && <p role="status">{mfaMessage}</p>}
+                      {mfaError && <p role="alert">{mfaError}</p>}
+                    </section>
                     <section className="dg-audit">
                       <h2>Connected services</h2>
                       <p>

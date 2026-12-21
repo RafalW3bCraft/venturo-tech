@@ -655,3 +655,53 @@ def test_desk_requires_an_active_session(clients, tmp_path, monkeypatch):
         db.execute("UPDATE vt_sessions SET expires=now() WHERE uid=%s", (uid,))
     assert user.get("/inspect").status_code == 303
     assert user.get("/api/v1/providers").status_code == 401
+
+
+def test_totp_mfa_lifecycle(clients):
+    u, _a = clients
+    assert u.post("/api/work/register", json=creds).is_success
+    assert u.get("/api/work/mfa").json() == {"enabled": False}
+    setup = u.post("/api/work/mfa/setup", json={})
+    assert setup.status_code == 200
+    secret = setup.json()["secret"]
+    assert setup.json()["uri"].startswith("otpauth://totp/")
+    wrong = str((int(ws.totp_code(secret)) + 1) % 1_000_000).zfill(6)
+    assert u.post("/api/work/mfa/enable", json={"code": wrong}).status_code == 400
+    assert (
+        u.post("/api/work/mfa/enable", json={"code": ws.totp_code(secret)}).status_code
+        == 200
+    )
+    assert u.get("/api/work/mfa").json() == {"enabled": True}
+    assert u.post("/api/work/logout", json={}).is_success
+    missing = u.post("/api/work/login", json=creds)
+    assert missing.status_code == 401 and "Authenticator" in missing.json()["detail"]
+    assert (
+        u.post("/api/work/login", json={**creds, "code": wrong}).status_code == 401
+    )
+    signed_in = u.post(
+        "/api/work/login", json={**creds, "code": ws.totp_code(secret)}
+    )
+    assert signed_in.status_code == 200 and signed_in.json()["mfa"] is True
+    assert (
+        u.post(
+            "/api/work/mfa/disable",
+            json={"password": creds["password"], "code": wrong},
+        ).status_code
+        == 400
+    )
+    assert (
+        u.post(
+            "/api/work/mfa/disable",
+            json={"password": "wrong password long enough", "code": ws.totp_code(secret)},
+        ).status_code
+        == 403
+    )
+    assert (
+        u.post(
+            "/api/work/mfa/disable",
+            json={"password": creds["password"], "code": ws.totp_code(secret)},
+        ).status_code
+        == 200
+    )
+    assert u.post("/api/work/logout", json={}).is_success
+    assert u.post("/api/work/login", json=creds).status_code == 200

@@ -24,6 +24,15 @@
    configured cloud providers and **Approve and save to Meko** is a separate
    explicit action.
 
+## Optional two-factor authentication
+
+1. In **My workspace**, under **Two-factor authentication**, choose **Set up
+   authenticator**. Add the displayed secret to an authenticator app (or use
+   the setup URI) and enter the 6-digit code to enable it.
+2. Sign-in then requires the current 6-digit code. Disabling requires your
+   current password and a valid code. The administrator account uses
+   hosting-managed password rotation instead.
+
 ## Record confirmed interruption and direct cost
 
 1. In **Confirmed interruption & impact**, name the shift and set the shift

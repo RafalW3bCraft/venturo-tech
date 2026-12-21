@@ -8,6 +8,7 @@ export type Member = {
   mail: boolean;
   voice: boolean;
   dictation?: boolean;
+  mfa?: boolean;
 };
 export async function request<T = unknown>(
   path: string,

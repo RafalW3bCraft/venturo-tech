@@ -81,10 +81,11 @@
         "tests/integration/test_workspace.py::test_sessions_and_redaction",
         "tests/integration/test_workspace.py::test_password_rotation_and_identity_guard",
         "frontend/tests/product/workflows.spec.ts::A sign-in is required before assistant access and logout closes other tabs",
-        "frontend/tests/product/account-flows.spec.ts::Sessions, password rotation and cross-tab sign-out"
+        "frontend/tests/product/account-flows.spec.ts::Sessions, password rotation and cross-tab sign-out",
+        "frontend/tests/product/mfa.spec.ts::Two-factor authentication setup, sign-in challenge and disable"
       ],
       "status": "PASS",
-      "result": "Fresh Playwright now covers sessions list, end-others in a second browser, password rotation with old-password rejection and sign-in with the new password; Python integration 137 passed.",
+      "result": "Fresh Playwright covers sessions, end-others, password rotation and optional TOTP MFA setup, wrong-code rejection, sign-in challenge and disable; Python integration 138 passed.",
       "environment": "Debian Linux; Python 3.13.5 (.venv); Node 22.24.0; disposable PostgreSQL 17.12 at 127.0.0.1:55432; Playwright 1.55 Chromium 1259; kane-cli 0.10.20",
       "revision": "77beba37429fbcf2660f0cf3f3a247bda1b924b0",
       "evidence_refs": [
@@ -1063,13 +1064,13 @@
       "dependencies": [],
       "test_ids": [],
       "status": "BLOCKED",
-      "result": "Requires external review and infrastructure changes beyond this run.",
+      "result": "Optional TOTP MFA is now implemented and tested for member accounts (R-27), but MFA enforcement for admin, distributed throttling, retention policy and independent security review remain outstanding; gate 21 stays BLOCKED.",
       "environment": "Debian Linux; Python 3.13.5 (.venv); Node 22.24.0; disposable PostgreSQL 17.12 at 127.0.0.1:55432; Playwright 1.55 Chromium 1259; kane-cli 0.10.20",
       "revision": "77beba37429fbcf2660f0cf3f3a247bda1b924b0",
       "evidence_refs": [
         "docs/contextcon/VERIFICATION.md"
       ],
-      "remaining_risk": "Production gate 21 remains open.",
+      "remaining_risk": "Production gate 21 remains open: admin MFA/enforcement, shared throttling, retention and independent review.",
       "owner": "Venturo engineering / independent reviewer",
       "next_action": "Schedule independent review before industrial deployment.",
       "layers": {
@@ -1172,6 +1173,55 @@
         "playwright": "PASS",
         "kane": "NOT RUN",
         "api": "N/A",
+        "external_provider": "N/A",
+        "hardware": "N/A"
+      }
+    },
+    {
+      "id": "R-27",
+      "kind": "requirement",
+      "user_role": "Operator / Administrator",
+      "job": "Protect member sign-in with an optional 6-digit TOTP authenticator.",
+      "observed_problem": "Production security gate 21 requires MFA; accounts had password-only sign-in.",
+      "evidence": "workspace.py TOTP helpers and /api/work/mfa endpoints (setup, enable, disable with password+code); schema columns; Account workspace UI and login code field; integration and browser journeys.",
+      "priority": "P1",
+      "expected_outcome": "Members can enroll an authenticator, wrong codes are rejected, sign-in requires a valid code while enabled, and disabling requires current password plus valid code.",
+      "acceptance_checks": [
+        "Setup returns secret and otpauth URI",
+        "Enable rejects wrong code and accepts valid code",
+        "Login requires code when enabled",
+        "Disable requires password and valid code",
+        "Admin cannot enroll via member endpoint"
+      ],
+      "paths": [
+        "backend/api/workspace.py",
+        "frontend/src/inspection/Account.tsx",
+        "frontend/src/inspection/work.ts"
+      ],
+      "dependencies": [
+        "R-02"
+      ],
+      "test_ids": [
+        "tests/integration/test_workspace.py::test_totp_mfa_lifecycle",
+        "frontend/tests/product/mfa.spec.ts::Two-factor authentication setup, sign-in challenge and disable"
+      ],
+      "status": "PASS",
+      "result": "Fresh: 138 Python tests passed (including MFA lifecycle); MFA Playwright journey passed in Chromium.",
+      "environment": "Debian Linux; Python 3.13.5; Node 22.24.0; disposable PostgreSQL 17.12; Playwright 1.55; kane-cli 0.10.20",
+      "revision": "4c9d3f8",
+      "evidence_refs": [
+        "docs/forge-2027/EVIDENCE.md",
+        "docs/POLICIES.md"
+      ],
+      "remaining_risk": "Optional for members only; not enforced, no recovery codes, admin uses env password rotation; no rate limit shared across instances.",
+      "owner": "Venturo engineering",
+      "next_action": "Add recovery codes and enforce MFA policy before industrial deployment; independent review still required.",
+      "layers": {
+        "required_behavior": "PASS",
+        "browser_interactive": "NOT RUN",
+        "playwright": "PASS",
+        "kane": "NOT RUN",
+        "api": "PASS",
         "external_provider": "N/A",
         "hardware": "N/A"
       }

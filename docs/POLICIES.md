@@ -61,8 +61,10 @@ tracked in `docs/forge-2027/requirements.json`.
   sessions and is written to an audit table.
 - Sessions expire after 12 hours. Password rotation, sign-out and
   administrative changes revoke other sessions and tabs.
-- **Outstanding controls:** MFA, account recovery and distributed rate
-  limiting are not yet implemented and block production use.
+- Optional TOTP two-factor authentication is available for member accounts;
+  disabling requires the current password and a valid code.
+- **Outstanding controls:** enforced MFA, recovery codes, account recovery
+  and distributed rate limiting remain open and block production use.
 
 ## 5. AI and provider policy
 

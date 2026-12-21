@@ -34,6 +34,16 @@ docker build -t venturo-forge-2027:local .   # succeeded; container smoke passed
   external (Render migration, physical camera/HLS, email/speaker, live
   identities, labeled footage, security review) or deferred (Hindi/Tamil).
 
+## Loop iteration · optional TOTP MFA
+
+- Added TOTP MFA for member accounts: `/api/work/mfa` setup/enable/disable,
+  sign-in code challenge, workspace UI and login code field, integration and
+  browser tests. R-27 PASS; R-24 remains BLOCKED for enforcement, admin MFA,
+  shared throttling, retention and independent review.
+- Suite total is 25 product browser tests; Python tests 138.
+- Kane `whoami` returned "Couldn't verify" during this iteration, so no Kane
+  objective was run.
+
 ## Loop iteration · presets and interval scoring browser journeys
 
 - Added `validation.spec.ts` (2 tests): presets save/reload/apply/delete and

@@ -1,10 +1,15 @@
 """Single-site pilot identity, permissions and short-lived session management."""
 
+import base64
 import hashlib
+import hmac
 import os
+import re
 import secrets
+import struct
 import threading
 import time
+import urllib.parse
 from contextlib import contextmanager
 from typing import Annotated, Literal
 
@@ -29,6 +34,8 @@ CREATE TABLE IF NOT EXISTS vt_users (
  enabled boolean not null default true, verified boolean not null default false,
  alerts boolean not null default false, challenge text, deadline timestamptz,
  last_alert timestamptz, created timestamptz default now());
+ALTER TABLE vt_users ADD COLUMN IF NOT EXISTS totp_secret text;
+ALTER TABLE vt_users ADD COLUMN IF NOT EXISTS mfa_enabled boolean not null default false;
 CREATE TABLE IF NOT EXISTS vt_credit_requests (
  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, uid bigint NOT NULL REFERENCES vt_users(id) ON DELETE CASCADE,
  amount integer NOT NULL CHECK(amount BETWEEN 1 AND 60), created timestamptz NOT NULL,
@@ -162,6 +169,7 @@ class Form(BaseModel):
 class Login(Form):
     email: str = Field(max_length=254)
     password: SecretStr = Field(min_length=15, max_length=128)
+    code: str | None = Field(default=None, max_length=16)
 
     @field_validator("email")
     @classmethod
@@ -177,9 +185,29 @@ class Login(Form):
         return value
 
 
+def totp_code(secret: str, moment: float | None = None, step: int = 30) -> str:
+    key = base64.b32decode(secret + "=" * ((8 - len(secret) % 8) % 8))
+    counter = int((time.time() if moment is None else moment) // step)
+    digest = hmac.new(key, struct.pack(">Q", counter), hashlib.sha1).digest()
+    offset = digest[-1] & 0x0F
+    value = struct.unpack(">I", digest[offset : offset + 4])[0] & 0x7FFFFFFF
+    return str(value % 1_000_000).zfill(6)
+
+
+def totp_valid(secret: str, code: str, window: int = 1) -> bool:
+    if not secret or not re.fullmatch(r"[0-9]{6}", code or ""):
+        return False
+    now = time.time()
+    return any(
+        secrets.compare_digest(totp_code(secret, now + offset * 30), code)
+        for offset in range(-window, window + 1)
+    )
+
+
 def profile(u):
     return {
         **{k: u[k] for k in ("id", "email", "role", "verified", "alerts")},
+        "mfa": bool(u.get("mfa_enabled")),
         "mail": mail_ready(),
         "voice": bool(os.getenv("ASSEMBLYAI_API_KEY")),
         "dictation": bool(
@@ -196,7 +224,7 @@ def session(request: Request):
     if COOKIE in request.cookies:
         with database() as db:
             u = db.execute(
-                """SELECT u.id,u.email,u.role,u.verified,u.alerts,s.admin_stamp FROM vt_users u
+                """SELECT u.id,u.email,u.role,u.verified,u.alerts,u.mfa_enabled,s.admin_stamp FROM vt_users u
             JOIN vt_sessions s ON s.uid=u.id WHERE token=%s AND expires>now() AND enabled""",
                 (token,),
             ).fetchone()
@@ -293,6 +321,12 @@ def login(data: Login, response: Response):
                 and u
                 and u["enabled"]
             ):
+                if u["mfa_enabled"] and not totp_valid(
+                    u["totp_secret"] or "", (data.code or "").strip()
+                ):
+                    raise HTTPException(
+                        401, "Authenticator code required or invalid."
+                    )
                 return issue(db, u, response)
     raise HTTPException(
         401, "Sign-in failed. Check credentials or contact your administrator."
@@ -469,3 +503,90 @@ def change_password(
         )
         db.execute("delete from vt_sessions where uid=%s", (u["id"],))
         return issue(db, user, response)
+
+@router.get("/mfa")
+def mfa_status(u: Annotated[dict, Depends(session)]):
+    return {"enabled": bool(u.get("mfa_enabled"))}
+
+
+@router.post("/mfa/setup")
+def mfa_setup(u: Annotated[dict, Depends(session)]):
+    if u["role"] == "admin":
+        raise HTTPException(
+            403, "Rotate the administrator password in hosting settings."
+        )
+    throttle(("mfa", u["id"]), 10, 600)
+    secret = base64.b32encode(secrets.token_bytes(20)).decode().rstrip("=")
+    with database() as db:
+        db.execute(
+            "update vt_users set totp_secret=%s, mfa_enabled=false where id=%s",
+            (secret, u["id"]),
+        )
+    label = urllib.parse.quote("Venturo Tech:" + u["email"])
+    return {
+        "secret": secret,
+        "uri": "otpauth://totp/"
+        + label
+        + "?secret="
+        + secret
+        + "&issuer=Venturo%20Tech&digits=6&period=30",
+    }
+
+
+class MfaCode(Form):
+    code: str = Field(min_length=6, max_length=6)
+
+
+@router.post("/mfa/enable")
+def mfa_enable(data: MfaCode, u: Annotated[dict, Depends(session)]):
+    if u["role"] == "admin":
+        raise HTTPException(
+            403, "Rotate the administrator password in hosting settings."
+        )
+    throttle(("mfa", u["id"]), 10, 600)
+    with database() as db:
+        row = db.execute(
+            "select totp_secret from vt_users where id=%s and role!='admin'",
+            (u["id"],),
+        ).fetchone()
+        if not row or not row["totp_secret"]:
+            raise HTTPException(409, "Start two-factor setup first.")
+        if not totp_valid(row["totp_secret"], data.code):
+            raise HTTPException(400, "Check the 6-digit code and try again.")
+        db.execute(
+            "update vt_users set mfa_enabled=true where id=%s", (u["id"],)
+        )
+    return {"ok": True, "enabled": True}
+
+
+class MfaDisable(Form):
+    password: SecretStr = Field(min_length=15, max_length=128)
+    code: str = Field(min_length=6, max_length=6)
+
+
+@router.post("/mfa/disable")
+def mfa_disable(data: MfaDisable, u: Annotated[dict, Depends(session)]):
+    if u["role"] == "admin":
+        raise HTTPException(
+            403, "Rotate the administrator password in hosting settings."
+        )
+    throttle(("mfa", u["id"]), 10, 600)
+    with database() as db:
+        row = db.execute(
+            "select * from vt_users where id=%s and role!='admin' for update",
+            (u["id"],),
+        ).fetchone()
+        if not row or not row["mfa_enabled"]:
+            raise HTTPException(409, "Two-factor authentication is not enabled.")
+        salt, expected = row["verifier"].split(":")
+        if not secrets.compare_digest(
+            derive(data.password.get_secret_value(), salt), expected
+        ):
+            raise HTTPException(403, "Check your current password.")
+        if not totp_valid(row["totp_secret"] or "", data.code):
+            raise HTTPException(400, "Check the 6-digit code and try again.")
+        db.execute(
+            "update vt_users set mfa_enabled=false, totp_secret=null where id=%s",
+            (u["id"],),
+        )
+    return {"ok": True, "enabled": False}

@@ -71,6 +71,15 @@ intentional). Fix: the fixture now uses 12 s of normal movement plus 12 s of a
 repeated frame (`loop=144:start=144`, 24 s clip). The affected test passed
 after the fix and the full suite was rerun.
 
+## Optional TOTP MFA evidence
+
+- `tests/integration/test_workspace.py::test_totp_mfa_lifecycle`: setup secret
+  and otpauth URI, wrong code rejected, enable, login refused without code,
+  login accepted with a fresh TOTP code, disable requires password and code,
+  then password-only login works again.
+- `frontend/tests/product/mfa.spec.ts`: same lifecycle in Chromium through
+  the workspace UI and sign-in form using a Node TOTP implementation.
+
 ## Presets and interval-scoring browser evidence
 
 - `frontend/tests/product/validation.spec.ts`: source preset save, reload
