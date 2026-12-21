@@ -15,7 +15,8 @@
 - [x] Official rules checked 2026-12-21: Track 06, Phase 1 16 Dec 2026–29 Jan 2027, Phase 2 5–14 Feb 2027
 - [x] Phase 1 idea, rubric map, cost workbook and demo script/evidence prepared
 - [ ] Organizer answer on reuse eligibility for earlier ContextCon work
-- [ ] Unseen authorized footage and 3–5 minute recording from real build
+- [x] Draft 21 s demonstration video recorded from the real local build (`docs/forge-2027/demo/`)
+- [ ] Final 3–5 minute recording and unseen authorized footage
 - [ ] Human review of submission copy; no submission published
 
 ## Production / industrial deployment (BLOCKED)

@@ -259,7 +259,9 @@ def calculate(data: SavedShift, u: Annotated[dict, Depends(session)]):
 def save_shift(data: SavedShift, u: Annotated[dict, Depends(session)]):
     throttle(("cost-save", u["id"]), 60)
     payload = normalize(data)
-    fingerprint = digest(payload)
+    # The label is part of the fingerprint so renaming a saved record is a
+    # real revision instead of a silently dropped edit.
+    fingerprint = digest(canonical({**payload, "label": data.label.strip()}))
     with database() as db:
         db.execute("select id from vt_users where id=%s for update", (u["id"],))
         existing = db.execute(
@@ -386,7 +388,7 @@ def share_shift(rid: int, data: ShareRequest, u: Annotated[dict, Depends(session
             "select id,email,enabled from vt_users where email=%s", (data.email,)
         ).fetchone()
         if not recipient:
-            raise HTTPException(404, "No account uses that email.")
+            raise HTTPException(404, "Sharing is unavailable for that address.")
         if recipient["id"] == u["id"]:
             raise HTTPException(422, "You already own this record.")
         if not recipient["enabled"]:

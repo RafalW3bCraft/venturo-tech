@@ -129,3 +129,28 @@ test("Viewer credits, admin approval and role changes", async ({ browser }) => {
   await adminContext.close();
   await viewerContext.close();
 });
+
+test("Administration redirect and duplicate registration refusal", async ({
+  page,
+}) => {
+  const password = "correct-horse-battery-staple";
+  const email = await signUp(page, password);
+  // A viewer cannot open the administration page (server-side refusal).
+  await page.goto("/admin");
+  await expect(page.getByText(/Administrator access required/)).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Access management" }),
+  ).toHaveCount(0);
+  await page.goto("/account");
+  await expect(
+    page.getByRole("heading", { name: "My workspace" }),
+  ).toBeVisible();
+  // Registering the same address again is refused with a clear message.
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  await page.getByRole("button", { name: "Create account" }).click();
+  await page.getByLabel("Email address").fill(email);
+  await page.getByLabel("Password", { exact: true }).fill(password);
+  await page.getByRole("button", { name: "Register" }).click();
+  await expect(page.getByRole("alert")).toContainText("Address unavailable");
+});

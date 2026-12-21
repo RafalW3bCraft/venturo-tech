@@ -92,3 +92,38 @@ Coverage: Admin authorization is verified by tests/integration/test_workspace.py
 Build → audit → fix → regression completed for this increment. The two HIGH
 findings are fixed and re-verified with fresh suites and fresh Kane runs;
 accepted MEDIUM items carry owners and next actions in the ledger.
+
+---
+
+# Round 1 of seven · ECC reviewer audit and fixes (2026-12-21)
+
+Per the requested seven-round loop, two ECC reviewers from the installed full
+profile (`.claude/agents/code-reviewer.md` + `silent-failure-hunter.md`, and
+`.claude/agents/security-reviewer.md`) reviewed the cumulative branch diff
+`afea7105..HEAD`. Every finding below was verified against the code before
+fixing; regression tests were added where practical.
+
+| # | Severity (reviewer) | Finding | Resolution |
+| --- | --- | --- | --- |
+| 1 | HIGH (security) / MEDIUM (code) | `POST /api/work/mfa/setup` downgraded active MFA and wiped recovery codes from a bare session | Fixed: rotating an **enabled** secret now requires current password plus valid TOTP or recovery code; enrollment for non-enabled accounts unchanged. Regression: `test_mfa_setup_rotation_requires_reauth` |
+| 2 | MEDIUM | Recovery codes stored as unsalted SHA-256 (fast brute force on DB leak) | Fixed: codes hashed with scrypt (n=16384, r=8, p=1, deployment pepper `VENTURO_MFA_PEPPER` optional) |
+| 3 | MEDIUM | Global login (50/min) and registration (20/min) counters allowed site-wide lockout | Fixed: global ceilings raised to backstops (2000/min login, 200/min registration); per-email 8/min remains the primary login limit |
+| 4 | LOW | TOTP codes replayable inside the ±1 window | Fixed: `totp_used` counter recorded at login; timesteps at or below it are rejected |
+| 5 | LOW | Share endpoint distinguished "no account uses that email" (enumeration) | Fixed: generic "Sharing is unavailable for that address." |
+| 6 | LOW | `mfa_enable` issued recovery codes without a row lock | Fixed: `select ... for update` on the user row before issuing codes |
+| 7 | MEDIUM | Enabled-MFA UI input capped at 6 chars, blocking recovery codes for disable/regenerate | Fixed: 16-char "Authenticator or recovery code" field with guidance text |
+| 8 | MEDIUM | Renaming a saved shift record was silently dropped by the idempotent save | Fixed: label included in the payload fingerprint; a rename creates a real revision. Regression: `test_label_only_edit_creates_a_revision` |
+| 9 | MEDIUM | Shares-list fetch swallowed errors; a failed post-share refresh reported the share itself as failed | Fixed: `sharesError` surfaced with retry guidance; share success message preserved on refresh failure |
+| 10 | LOW | Printed report could show a stale impact summary (ref never re-rendered) | Fixed: impact summary held in component state so the print view stays current |
+
+Accepted residuals (reviewer-noted, unchanged): fixed-window throttle burst at
+window edges; gateway spec binds port 8129 and requires `workers=1` (config
+already uses one worker); export assertions depend on the runner timezone;
+client-side "Add interruption" rows are unbounded until the server cap (422).
+
+Round 1 result: no CRITICAL findings; all HIGH/MEDIUM findings fixed with
+tests. Post-fix suite adjustments recorded honestly: the live print impact
+summary now matches the on-screen validation error (test scoped to `#impact`);
+a viewer opening `/admin` receives the server-side 403 JSON refusal (test
+asserts the refusal and that no administration heading renders); the enabled
+MFA code field is labelled "Authenticator or recovery code" (test updated).

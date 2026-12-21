@@ -85,6 +85,7 @@ export default function CostPanel({
   const [shareBusy, setShareBusy] = useState(false);
   const [shareMessage, setShareMessage] = useState("");
   const [shareError, setShareError] = useState("");
+  const [sharesError, setSharesError] = useState("");
   const [sharedRecords, setSharedRecords] = useState<SavedRecord[]>([]);
   const [sharedError, setSharedError] = useState("");
   const [refreshShared, setRefreshShared] = useState(0);
@@ -204,12 +205,16 @@ export default function CostPanel({
       return;
     }
     let live = true;
+    setSharesError("");
     request<Share[]>("costs/shifts/" + currentId + "/shares", undefined, me.id)
       .then((data) => {
         if (live) setShares(data);
       })
       .catch(() => {
-        if (live) setShares([]);
+        if (live) {
+          setShares([]);
+          setSharesError("Sharing details unavailable. Refresh to check.");
+        }
       });
     return () => {
       live = false;
@@ -228,13 +233,17 @@ export default function CostPanel({
       );
       setShareEmail("");
       setShareMessage("Shared with " + shared.email + " (read-only).");
-      setShares(
-        await request<Share[]>(
-          "costs/shifts/" + currentId + "/shares",
-          undefined,
-          me.id,
-        ),
-      );
+      try {
+        setShares(
+          await request<Share[]>(
+            "costs/shifts/" + currentId + "/shares",
+            undefined,
+            me.id,
+          ),
+        );
+      } catch {
+        setSharesError("Sharing details unavailable. Refresh to check.");
+      }
     } catch (e) {
       setShareError(
         e instanceof Error ? e.message : "Shift record could not be shared.",
@@ -255,13 +264,17 @@ export default function CostPanel({
         me.id,
       );
       setShareMessage("Revoked access for " + email + ".");
-      setShares(
-        await request<Share[]>(
-          "costs/shifts/" + currentId + "/shares",
-          undefined,
-          me.id,
-        ),
-      );
+      try {
+        setShares(
+          await request<Share[]>(
+            "costs/shifts/" + currentId + "/shares",
+            undefined,
+            me.id,
+          ),
+        );
+      } catch {
+        setSharesError("Sharing details unavailable. Refresh to check.");
+      }
     } catch (e) {
       setShareError(
         e instanceof Error ? e.message : "Share could not be revoked.",
@@ -810,6 +823,7 @@ export default function CostPanel({
           )}
           {shareMessage && <p role="status">{shareMessage}</p>}
           {shareError && <p role="alert">{shareError}</p>}
+          {sharesError && <p role="alert">{sharesError}</p>}
         </>
       )}
     </section>

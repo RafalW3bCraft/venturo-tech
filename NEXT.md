@@ -34,6 +34,18 @@ docker build -t venturo-forge-2027:local .   # succeeded; container smoke passed
   external (Render migration, physical camera/HLS, email/speaker, live
   identities, labeled footage, security review) or deferred (Hindi/Tamil).
 
+## Seven-round ECC audit/fix loop · Round 1 complete
+
+- Two ECC reviewers (code-reviewer + silent-failure-hunter; security-reviewer)
+  audited the full branch diff; 10 findings, all HIGH/MEDIUM fixed with
+  regression tests (see AUDIT.md round 1). Full suites rerun.
+- Draft demonstration video recorded from the real build (21 s, in
+  `docs/forge-2027/demo/`); final 3–5 min recording still outstanding.
+- Round 1 suite follow-up: three specs adjusted for the new behaviours
+  (print impact live, server-side /admin refusal, MFA field label); targeted
+  rerun 5 passed and full suite rerun.
+- Rounds 2–7 continue hourly via the scheduled loop (job 873d2e88).
+
 ## Loop iteration · MFA recovery codes
 
 - Added one-time recovery codes (eight per enrollment, hashed in

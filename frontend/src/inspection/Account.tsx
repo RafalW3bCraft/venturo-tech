@@ -641,11 +641,10 @@ export default function Account() {
                             />
                           </label>
                           <label>
-                            Authenticator code
+                            Authenticator or recovery code
                             <input
-                              inputMode="numeric"
                               autoComplete="one-time-code"
-                              maxLength={6}
+                              maxLength={16}
                               value={mfaCode}
                               onChange={(e) => setMfaCode(e.target.value)}
                             />
@@ -653,7 +652,7 @@ export default function Account() {
                           <div className="vt-controls">
                             <button
                               disabled={
-                                mfaBusy || mfaCode.length !== 6 || !mfaPassword
+                                mfaBusy || mfaCode.length < 6 || !mfaPassword
                               }
                               onClick={() =>
                                 mfa(
@@ -680,6 +679,10 @@ export default function Account() {
                               Regenerate recovery codes
                             </button>
                           </div>
+                          <p>
+                            Use the current 6-digit code, or an unused recovery
+                            code if the authenticator is unavailable.
+                          </p>
                         </>
                       ) : (
                         <>

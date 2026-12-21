@@ -36,6 +36,7 @@ CREATE TABLE IF NOT EXISTS vt_users (
  last_alert timestamptz, created timestamptz default now());
 ALTER TABLE vt_users ADD COLUMN IF NOT EXISTS totp_secret text;
 ALTER TABLE vt_users ADD COLUMN IF NOT EXISTS mfa_enabled boolean not null default false;
+ALTER TABLE vt_users ADD COLUMN IF NOT EXISTS totp_used bigint;
 CREATE TABLE IF NOT EXISTS vt_credit_requests (
  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, uid bigint NOT NULL REFERENCES vt_users(id) ON DELETE CASCADE,
  amount integer NOT NULL CHECK(amount BETWEEN 1 AND 60), created timestamptz NOT NULL,
@@ -233,6 +234,17 @@ def totp_valid(secret: str, code: str, window: int = 1) -> bool:
     )
 
 
+def totp_match(secret: str, code: str, window: int = 1) -> int | None:
+    if not secret or not re.fullmatch(r"[0-9]{6}", code or ""):
+        return None
+    now = time.time()
+    for offset in range(-window, window + 1):
+        step = int((now + offset * 30) // 30)
+        if secrets.compare_digest(totp_code(secret, step * 30), code):
+            return step
+    return None
+
+
 def profile(u):
     return {
         **{k: u[k] for k in ("id", "email", "role", "verified", "alerts")},
@@ -253,7 +265,7 @@ def session(request: Request):
     if COOKIE in request.cookies:
         with database() as db:
             u = db.execute(
-                """SELECT u.id,u.email,u.role,u.verified,u.alerts,u.mfa_enabled,s.admin_stamp FROM vt_users u
+                """SELECT u.id,u.email,u.role,u.verified,u.alerts,u.mfa_enabled,u.totp_used,s.admin_stamp FROM vt_users u
             JOIN vt_sessions s ON s.uid=u.id WHERE token=%s AND expires>now() AND enabled""",
                 (token,),
             ).fetchone()
@@ -306,7 +318,7 @@ def issue(db, u, response):
 
 @auth_router.post("/register")
 def register(data: Login, response: Response):
-    throttle("registration", 20)
+    throttle("registration", 200)
     if data.email != owner():
         salt = secrets.token_hex(16)
         verifier = salt + ":" + derive(data.password.get_secret_value(), salt)
@@ -322,7 +334,7 @@ def register(data: Login, response: Response):
 
 @auth_router.post("/login")
 def login(data: Login, response: Response):
-    throttle("logins", 50)
+    throttle("logins", 2000)
     throttle(("auth", digest(data.email)), 8)
     secret = data.password.get_secret_value()
     with database() as db:
@@ -352,20 +364,16 @@ def login(data: Login, response: Response):
             ):
                 if u["mfa_enabled"]:
                     supplied = (data.code or "").strip()
-                    if not totp_valid(u["totp_secret"] or "", supplied):
-                        normalized = digest(
-                            supplied.replace("-", "").replace(" ", "").upper()
+                    step = totp_match(u["totp_secret"] or "", supplied)
+                    if step is not None and step > (u["totp_used"] or -1):
+                        db.execute(
+                            "update vt_users set totp_used=%s where id=%s",
+                            (step, u["id"]),
                         )
-                        used = db.execute(
-                            """update vt_mfa_recovery set used=now()
-                            where uid=%s and code_hash=%s and used is null
-                            returning id""",
-                            (u["id"], normalized),
-                        ).fetchone()
-                        if not used:
-                            raise HTTPException(
-                                401, "Authenticator code required or invalid."
-                            )
+                    elif not consume_recovery_code(db, u["id"], supplied):
+                        raise HTTPException(
+                            401, "Authenticator code required or invalid."
+                        )
                 return issue(db, u, response)
     raise HTTPException(
         401, "Sign-in failed. Check credentials or contact your administrator."
@@ -548,22 +556,56 @@ def mfa_status(u: Annotated[dict, Depends(session)]):
     return {"enabled": bool(u.get("mfa_enabled"))}
 
 
+class MfaSetup(Form):
+    password: SecretStr | None = Field(default=None, min_length=15, max_length=128)
+    code: str | None = Field(default=None, min_length=6, max_length=16)
+
+
 @router.post("/mfa/setup")
-def mfa_setup(u: Annotated[dict, Depends(session)]):
+def mfa_setup(data: MfaSetup, u: Annotated[dict, Depends(session)]):
     if u["role"] == "admin":
         raise HTTPException(
             403, "Rotate the administrator password in hosting settings."
         )
     throttle(("mfa", u["id"]), 10, 600)
     secret = base64.b32encode(secrets.token_bytes(20)).decode().rstrip("=")
+    codes: list[str] | None = None
     with database() as db:
+        row = db.execute(
+            "select * from vt_users where id=%s and role!='admin' for update",
+            (u["id"],),
+        ).fetchone()
+        if not row:
+            raise HTTPException(409, "Member account unavailable.")
+        enabled = bool(row["mfa_enabled"])
+        if enabled:
+            # Rotating an active secret must not be possible from a bare
+            # session: require the current password plus a valid code.
+            if not data.password or not data.code:
+                raise HTTPException(
+                    422,
+                    "Enter your current password and a valid code to change two-factor.",
+                )
+            salt, expected = row["verifier"].split(":")
+            if not secrets.compare_digest(
+                derive(data.password.get_secret_value(), salt), expected
+            ):
+                raise HTTPException(403, "Check your current password.")
+            supplied = data.code.strip()
+            if not totp_valid(
+                row["totp_secret"] or "", supplied
+            ) and not consume_recovery_code(db, u["id"], supplied):
+                raise HTTPException(400, "Check the 6-digit code and try again.")
         db.execute(
-            "update vt_users set totp_secret=%s, mfa_enabled=false where id=%s",
-            (secret, u["id"]),
+            "update vt_users set totp_secret=%s, mfa_enabled=%s where id=%s",
+            (secret, enabled, u["id"]),
         )
-        db.execute("delete from vt_mfa_recovery where uid=%s", (u["id"],))
+        if enabled:
+            codes = issue_recovery_codes(db, u["id"])
+        else:
+            db.execute("delete from vt_mfa_recovery where uid=%s", (u["id"],))
     label = urllib.parse.quote("Venturo Tech:" + u["email"])
-    return {
+    result = {
         "secret": secret,
         "uri": "otpauth://totp/"
         + label
@@ -571,9 +613,24 @@ def mfa_setup(u: Annotated[dict, Depends(session)]):
         + secret
         + "&issuer=Venturo%20Tech&digits=6&period=30",
     }
+    if codes is not None:
+        result["recovery_codes"] = codes
+    return result
 
 
 RECOVERY_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+
+
+def recovery_digest(raw: str) -> str:
+    pepper = os.getenv("VENTURO_MFA_PEPPER", "").encode()
+    return hashlib.scrypt(
+        raw.encode(),
+        salt=b"venturo-recovery-v1" + pepper,
+        n=16384,
+        r=8,
+        p=1,
+        maxmem=64 * 1024**2,
+    ).hex()
 
 
 def issue_recovery_codes(db, uid: int) -> list[str]:
@@ -584,7 +641,7 @@ def issue_recovery_codes(db, uid: int) -> list[str]:
         code = raw[:4] + "-" + raw[4:]
         db.execute(
             "insert into vt_mfa_recovery(uid,code_hash) values(%s,%s)",
-            (uid, digest(raw)),
+            (uid, recovery_digest(raw)),
         )
         codes.append(code)
     return codes
@@ -598,7 +655,7 @@ def consume_recovery_code(db, uid: int, supplied: str) -> bool:
         db.execute(
             """update vt_mfa_recovery set used=now()
             where uid=%s and code_hash=%s and used is null returning id""",
-            (uid, digest(normalized)),
+            (uid, recovery_digest(normalized)),
         ).fetchone()
     )
 
@@ -616,7 +673,7 @@ def mfa_enable(data: MfaCode, u: Annotated[dict, Depends(session)]):
     throttle(("mfa", u["id"]), 10, 600)
     with database() as db:
         row = db.execute(
-            "select totp_secret from vt_users where id=%s and role!='admin'",
+            "select totp_secret from vt_users where id=%s and role!='admin' for update",
             (u["id"],),
         ).fetchone()
         if not row or not row["totp_secret"]:

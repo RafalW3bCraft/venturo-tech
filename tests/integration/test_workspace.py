@@ -766,3 +766,50 @@ def test_mfa_recovery_codes_are_one_time_and_regenerable(clients):
     )
     assert u.post("/api/work/logout", json={}).is_success
     assert u.post("/api/work/login", json=creds).status_code == 200
+
+
+def test_mfa_setup_rotation_requires_reauth(clients):
+    u, _a = clients
+    assert u.post("/api/work/register", json=creds).is_success
+    first_secret = u.post("/api/work/mfa/setup", json={}).json()["secret"]
+    enabled = u.post("/api/work/mfa/enable", json={"code": ws.totp_code(first_secret)})
+    assert enabled.status_code == 200
+    # A bare session cannot rotate or downgrade MFA.
+    assert u.post("/api/work/mfa/setup", json={}).status_code == 422
+    assert (
+        u.post(
+            "/api/work/mfa/setup",
+            json={"password": "wrong password long enough", "code": ws.totp_code(first_secret)},
+        ).status_code
+        == 403
+    )
+    assert (
+        u.post(
+            "/api/work/mfa/setup",
+            json={"password": creds["password"], "code": "000000"},
+        ).status_code
+        == 400
+    )
+    rotated = u.post(
+        "/api/work/mfa/setup",
+        json={"password": creds["password"], "code": ws.totp_code(first_secret)},
+    )
+    assert rotated.status_code == 200
+    body = rotated.json()
+    assert body["secret"] != first_secret and len(body["recovery_codes"]) == 8
+    assert u.post("/api/work/logout", json={}).is_success
+    # Old secret is rejected; new secret works.
+    assert (
+        u.post(
+            "/api/work/login",
+            json={**creds, "code": ws.totp_code(first_secret)},
+        ).status_code
+        == 401
+    )
+    assert (
+        u.post(
+            "/api/work/login",
+            json={**creds, "code": ws.totp_code(body["secret"])},
+        ).status_code
+        == 200
+    )

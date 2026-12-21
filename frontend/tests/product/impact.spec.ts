@@ -89,7 +89,7 @@ test("Confirmed interruption cost agrees across UI, API, database and report", a
   ).toContainText("Unknown");
   await page.getByLabel("Cost rate per minute").fill("600");
   await expect(
-    page.getByText("Enter a basis for the supplied rate."),
+    page.locator("#impact").getByText("Enter a basis for the supplied rate."),
   ).toBeVisible();
   await page.getByLabel("Rate basis").fill("Supervisor estimate");
   await expect(

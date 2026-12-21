@@ -725,10 +725,11 @@
         "tests/unit/test_costs.py::test_union_break_exclusion_and_rupee_estimate",
         "tests/integration/test_costs.py::test_save_idempotency_revisions_and_isolation",
         "frontend/src/inspection/cost.test.ts::unions overlapping confirmed intervals and excludes a planned break",
-        "frontend/tests/product/impact.spec.ts::Confirmed interruption cost agrees across UI, API, database and report"
+        "frontend/tests/product/impact.spec.ts::Confirmed interruption cost agrees across UI, API, database and report",
+        "tests/integration/test_costs.py::test_label_only_edit_creates_a_revision"
       ],
       "status": "PASS",
-      "result": "Fresh: 8 Python cost tests passed, 7 Vitest cost tests passed, Playwright impact journey passed with UI/API/report values reconciled; Kane validation/Unknown-cost objective passed (run_end passed, session 2084e1f6).",
+      "result": "Fresh: 8 Python cost tests passed, 7 Vitest cost tests passed, Playwright impact journey passed with UI/API/report values reconciled; Kane validation/Unknown-cost objective passed (run_end passed, session 2084e1f6). Label-only edits now create a real revision instead of being dropped by the idempotent save (ECC round 1 fix with regression test).",
       "environment": "Debian Linux; Python 3.13.5 (.venv); Node 22.24.0; disposable PostgreSQL 17.12 at 127.0.0.1:55432; Playwright 1.55 Chromium 1259; kane-cli 0.10.20",
       "revision": "77beba37429fbcf2660f0cf3f3a247bda1b924b0",
       "evidence_refs": [
@@ -1205,17 +1206,18 @@
       "test_ids": [
         "tests/integration/test_workspace.py::test_totp_mfa_lifecycle",
         "frontend/tests/product/mfa.spec.ts::Two-factor authentication setup, sign-in challenge and disable",
-        "tests/integration/test_workspace.py::test_mfa_recovery_codes_are_one_time_and_regenerable"
+        "tests/integration/test_workspace.py::test_mfa_recovery_codes_are_one_time_and_regenerable",
+        "tests/integration/test_workspace.py::test_mfa_setup_rotation_requires_reauth"
       ],
       "status": "PASS",
-      "result": "Fresh: 140 Python tests passed including MFA lifecycle and one-time recovery code regeneration; MFA browser journey covers enrollment, wrong-code rejection, sign-in challenge, recovery-code login/reuse rejection, regeneration and disable.",
+      "result": "Fresh: 142 Python tests passed including MFA lifecycle, one-time recovery codes with scrypt hashing, re-authenticated secret rotation and TOTP replay protection; MFA browser journey covers enrollment, recovery-code login/reuse rejection, regeneration and disable.",
       "environment": "Debian Linux; Python 3.13.5; Node 22.24.0; disposable PostgreSQL 17.12; Playwright 1.55; kane-cli 0.10.20",
       "revision": "4c9d3f8",
       "evidence_refs": [
         "docs/forge-2027/EVIDENCE.md",
         "docs/POLICIES.md"
       ],
-      "remaining_risk": "Optional for members only; not enforced, admin uses env password rotation, no account recovery flow; independent review still required.",
+      "remaining_risk": "Optional for members only; not enforced, admin uses env password rotation; independent review still required.",
       "owner": "Venturo engineering",
       "next_action": "Add enforced MFA policy for production and independent review; recovery codes now available.",
       "layers": {
@@ -1559,6 +1561,58 @@
         "api": "NOT RUN",
         "external_provider": "NOT RUN",
         "hardware": "NOT RUN"
+      }
+    },
+    {
+      "id": "T-09",
+      "kind": "task",
+      "user_role": "Engineering",
+      "job": "Run the first of seven ECC reviewer audit rounds and fix all findings.",
+      "observed_problem": "The branch needed an independent ECC-guided review before submission/production readiness claims.",
+      "evidence": "docs/forge-2027/AUDIT.md round 1 table: 10 findings (1 HIGH, 6 MEDIUM, 3 LOW), all fixed with regression tests; full suites rerun.",
+      "priority": "P0",
+      "expected_outcome": "No CRITICAL/HIGH findings remain; MEDIUM findings fixed or accepted with reason; suites green.",
+      "acceptance_checks": [
+        "Reviewer reports received",
+        "Findings verified against code",
+        "Fixes committed with tests",
+        "Suites rerun green"
+      ],
+      "paths": [
+        "docs/forge-2027/AUDIT.md",
+        "backend/api/workspace.py",
+        "backend/api/costs.py",
+        "frontend/src/inspection/Account.tsx",
+        "frontend/src/inspection/CostPanel.tsx",
+        "frontend/src/inspection/Desk.tsx"
+      ],
+      "dependencies": [
+        "R-27",
+        "R-28"
+      ],
+      "test_ids": [
+        "tests/integration/test_workspace.py::test_mfa_setup_rotation_requires_reauth",
+        "tests/integration/test_costs.py::test_label_only_edit_creates_a_revision"
+      ],
+      "status": "PASS",
+      "result": "ECC code-reviewer, silent-failure-hunter and security-reviewer audits completed; all HIGH/MEDIUM findings fixed and covered by regression tests; LOW hardening applied.",
+      "environment": "Debian Linux; Python 3.13.5; Node 22.24.0; disposable PostgreSQL 17.12; Playwright 1.55; ECC 2.2.3 full profile",
+      "revision": "f88d548",
+      "evidence_refs": [
+        "docs/forge-2027/AUDIT.md",
+        "docs/forge-2027/EVIDENCE.md"
+      ],
+      "remaining_risk": "Six more hourly audit rounds planned; residuals listed in AUDIT.md.",
+      "owner": "Venturo engineering",
+      "next_action": "Round 2 in one hour: rerun verification, review newest diff, continue remaining browser coverage.",
+      "layers": {
+        "required_behavior": "PASS",
+        "browser_interactive": "NOT RUN",
+        "playwright": "PASS",
+        "kane": "PASS",
+        "api": "PASS",
+        "external_provider": "N/A",
+        "hardware": "N/A"
       }
     }
   ],

@@ -250,3 +250,17 @@ def test_handover_share_is_scoped_read_only_and_revocable(clients):
     assert b.get("/api/work/costs/shifts/shared").json() == []
     assert a.get("/api/work/costs/shifts/" + str(rid)).status_code == 200
     c.close()
+
+
+def test_label_only_edit_creates_a_revision(clients):
+    a, _b = clients
+    assert a.post("/api/work/register", json=creds).is_success
+    data = shift(label="Line 2 Shift A")
+    first = a.post("/api/work/costs/shifts", json=data).json()
+    assert first["revision"] == 1 and first["label"] == "Line 2 Shift A"
+    renamed = a.post("/api/work/costs/shifts", json={**data, "label": "Line 2 Shift B"}).json()
+    assert renamed["revision"] == 2
+    assert renamed["label"] == "Line 2 Shift B"
+    assert renamed["eligible_seconds"] == first["eligible_seconds"]
+    repeat = a.post("/api/work/costs/shifts", json={**data, "label": "Line 2 Shift B"}).json()
+    assert repeat["revision"] == 2

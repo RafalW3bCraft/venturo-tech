@@ -100,7 +100,7 @@ test("Two-factor authentication setup, sign-in challenge and disable", async ({
 
   // Regenerating recovery codes and disabling require password plus code.
   await section.getByLabel("Current password").fill(password);
-  await section.getByLabel("Authenticator code").fill(totp(secret));
+  await section.getByLabel("Authenticator or recovery code").fill(totp(secret));
   await section
     .getByRole("button", { name: "Regenerate recovery codes" })
     .click();
@@ -111,7 +111,7 @@ test("Two-factor authentication setup, sign-in challenge and disable", async ({
   const regenerated = await recoveryList.allInnerTexts();
   expect(regenerated[0].trim()).not.toBe(recoveryCodes[1]);
   await section.getByLabel("Current password").fill(password);
-  await section.getByLabel("Authenticator code").fill(totp(secret));
+  await section.getByLabel("Authenticator or recovery code").fill(totp(secret));
   await section.getByRole("button", { name: "Disable two-factor" }).click();
   await expect(section.getByRole("status")).toContainText(
     "Two-factor authentication disabled",

@@ -60,6 +60,16 @@ test("Keyboard-only navigation reaches source and assistant controls", async ({
 }) => {
   await register(page);
   await page.goto("/inspect");
+  // Alert controls stay disabled until a source is connected.
+  await page.getByRole("button", { name: "Alerts", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "Auto-calibrate" }),
+  ).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Test voice" })).toBeDisabled();
+  await expect(
+    page.getByRole("button", { name: "Save observation" }),
+  ).toBeDisabled();
+  await page.getByRole("button", { name: "Chat", exact: true }).click();
   const recording = page.getByRole("button", { name: "Recording" });
   await recording.focus();
   await expect(recording).toBeFocused();

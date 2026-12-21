@@ -61,6 +61,23 @@ kane-cli run --headless "<signed-out objective>" --agent
 | Assistant no-source guard | `73f4f606-38ad-45cd-99d8-e491256923e5` | First run failed (objective design); rerun PASSED (`run_end`, 117.1s); re-verified after MFA/throttle changes PASSED (`run_end`, 256.9s, session `45f50f1d`); re-verified after recovery codes PASSED (`run_end`, 147.8s, session `52d7bd4a-49cc-42ee-b067-6ae767039d98`) |
 | Disabled alert controls without a source | `743acfaa-8c4e-45e5-8e47-40f955f54004` | PASS (`run_end`) |
 
+## Demonstration video (draft)
+
+`docs/forge-2027/demo/venturo-demo-draft.webm` (≈21 s, 579 KB) was recorded
+by Playwright from the real local build: registration, refused unsafe gateway
+address, local recording capture, calibration, saved observation, confirmed
+interruption cost (₹500.00 at ₹600/min with planned break excluded), shift
+record save, read-only handover share and report export. The final 3–5 minute
+FORGE Phase 2 recording remains outstanding.
+
+## Round 1 browser additions
+
+- `account-flows.spec.ts`: viewer blocked from /admin and duplicate
+  registration refusal.
+- `validation.spec.ts`: clear-history confirmation flow.
+- `desk-features.spec.ts`: alert controls disabled without a source.
+- `demo-recording.spec.ts`: records the draft demonstration video.
+
 ## Flaky result recorded and fixed
 
 The first full-suite run in this loop failed `Assistant controls the desk at
@@ -139,7 +156,7 @@ separate from the physical camera gate.
   in Chromium; second context reviewer opens the read-only record, sees
   disabled fields and Save, verifies ₹300.00 for 30 eligible seconds; owner
   revokes and reviewer loses access after reload.
-- Fresh suites: 137 Python tests, 52 Vitest, 24 Playwright product tests (including emulated camera, isolated HLS gateway, presets and interval-scoring journeys).
+- Fresh suites: 137 Python tests, 52 Vitest, 28 Playwright product tests (including MFA, emulated camera, isolated HLS gateway, presets, interval scoring, admin/credits flows and the recorded demo journey).
 
 ## ECC audit
 

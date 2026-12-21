@@ -70,3 +70,27 @@ test("Interval scoring validates labels, scores playback and downloads", async (
   expect(text).toContain("1–3 s");
   expect(text).toContain("3–6 s");
 });
+
+test("Saved observations can be cleared after confirmation", async ({
+  page,
+}) => {
+  await register(page);
+  await page.goto("/inspect");
+  await page.getByLabel("Choose video").setInputFiles("public/capping.webm");
+  await expect(
+    page.getByRole("button", { name: "Capture decision" }),
+  ).toBeEnabled();
+  await page.getByRole("button", { name: "Alerts", exact: true }).click();
+  await page.getByRole("button", { name: "Save observation" }).click();
+  await expect(page.getByText(/Saved · /)).toBeVisible();
+  await page.goto("/account");
+  await expect(page.getByText("1 saved")).toBeVisible();
+  page.on("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: "Clear history" }).click();
+  await expect(page.getByRole("status")).toContainText(
+    "Saved observations deleted.",
+  );
+  await expect(
+    page.getByText(/Open a source and select Save observation/),
+  ).toBeVisible();
+});

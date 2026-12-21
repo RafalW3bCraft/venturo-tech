@@ -197,9 +197,9 @@ export default function Desk({ member }: { member: Member }) {
     [verdict, setVerdict] = useState("");
   const draft = useRef<Rule | null>(null);
   const run = useRef<Run | null>(null);
-  const impact = useRef("");
+  const [impact, setImpact] = useState("");
   const recordImpact = useCallback((text: string) => {
-    impact.current = text;
+    setImpact(text);
   }, []);
   const limitRef = useRef(limit);
   useEffect(() => {
@@ -286,6 +286,7 @@ export default function Desk({ member }: { member: Member }) {
       setAccess("");
       setUrl("");
       setRows([]);
+      setImpact("");
       run.current = null;
     };
     navigator.mediaDevices?.addEventListener?.("devicechange", refresh);
@@ -920,10 +921,7 @@ export default function Desk({ member }: { member: Member }) {
             <section className="dg-audit" id="decisions">
               <div className="dg-strip">
                 <h2>Decision log ({rows.length})</h2>
-                <button
-                  disabled={!active}
-                  onClick={() => report(rows, impact.current)}
-                >
+                <button disabled={!active} onClick={() => report(rows, impact)}>
                   <Download size={16} /> Export report
                 </button>
               </div>
@@ -1181,7 +1179,7 @@ export default function Desk({ member }: { member: Member }) {
             capture={() => !auto && !!capture()}
             report={() => {
               if (!rows.length) return false;
-              report(rows, impact.current);
+              report(rows, impact);
               return true;
             }}
             sustained={run.current?.sustained ?? false}
@@ -1227,7 +1225,7 @@ export default function Desk({ member }: { member: Member }) {
         <pre>
           {(run.current?.text() ?? "No sampled video.") +
             "\n\nConfirmed interruption & impact\n" +
-            (impact.current || "No impact record.")}
+            (impact || "No impact record.")}
         </pre>
         <h2>Decisions in this tab · all sources</h2>
         {rows.map((r) => (
