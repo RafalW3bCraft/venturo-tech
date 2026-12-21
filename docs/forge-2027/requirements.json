@@ -1064,13 +1064,13 @@
       "dependencies": [],
       "test_ids": [],
       "status": "BLOCKED",
-      "result": "Optional TOTP MFA is now implemented and tested for member accounts (R-27), but MFA enforcement for admin, distributed throttling, retention policy and independent security review remain outstanding; gate 21 stays BLOCKED.",
+      "result": "Optional TOTP MFA (R-27) and PostgreSQL-backed shared rate limiting (R-28) are now implemented and tested, but enforced/admin MFA, recovery codes, retention policy and independent security review remain outstanding; gate 21 stays BLOCKED.",
       "environment": "Debian Linux; Python 3.13.5 (.venv); Node 22.24.0; disposable PostgreSQL 17.12 at 127.0.0.1:55432; Playwright 1.55 Chromium 1259; kane-cli 0.10.20",
       "revision": "77beba37429fbcf2660f0cf3f3a247bda1b924b0",
       "evidence_refs": [
         "docs/contextcon/VERIFICATION.md"
       ],
-      "remaining_risk": "Production gate 21 remains open: admin MFA/enforcement, shared throttling, retention and independent review.",
+      "remaining_risk": "Production gate 21 remains open: MFA enforcement/admin MFA, retention policy and independent review.",
       "owner": "Venturo engineering / independent reviewer",
       "next_action": "Schedule independent review before industrial deployment.",
       "layers": {
@@ -1216,6 +1216,52 @@
       "remaining_risk": "Optional for members only; not enforced, no recovery codes, admin uses env password rotation; no rate limit shared across instances.",
       "owner": "Venturo engineering",
       "next_action": "Add recovery codes and enforce MFA policy before industrial deployment; independent review still required.",
+      "layers": {
+        "required_behavior": "PASS",
+        "browser_interactive": "NOT RUN",
+        "playwright": "PASS",
+        "kane": "NOT RUN",
+        "api": "PASS",
+        "external_provider": "N/A",
+        "hardware": "N/A"
+      }
+    },
+    {
+      "id": "R-28",
+      "kind": "requirement",
+      "user_role": "Operations / Security reviewer",
+      "job": "Keep rate limits effective across restarts and multiple server processes.",
+      "observed_problem": "Throttle counters lived in process memory, so restarts or a second instance reset limits (gate 21).",
+      "evidence": "PostgreSQL vt_throttle table with atomic upsert counter per hashed key and window, hourly cleanup, in-memory fallback only when DATABASE_URL is unset; integration test clears in-process state and confirms the shared counter still blocks.",
+      "priority": "P1",
+      "expected_outcome": "Auth, credit and provider limits survive process restarts and are shared by all workers using the same database.",
+      "acceptance_checks": [
+        "Counter stored in vt_throttle",
+        "Clearing ws.limits does not reset limit",
+        "Expired window resets counter",
+        "Fallback in-memory when no database configured"
+      ],
+      "paths": [
+        "backend/api/workspace.py"
+      ],
+      "dependencies": [
+        "R-13"
+      ],
+      "test_ids": [
+        "tests/integration/test_workspace.py::test_throttle_is_shared_in_postgres",
+        "tests/integration/test_workspace.py::test_credit_lease_and_midnight"
+      ],
+      "status": "PASS",
+      "result": "Fresh: 139 Python tests passed including the shared-throttle test; Playwright suite rerun with the database-backed throttle.",
+      "environment": "Debian Linux; Python 3.13.5; Node 22.24.0; disposable PostgreSQL 17.12; Playwright 1.55; kane-cli 0.10.20",
+      "revision": "bc52c1c",
+      "evidence_refs": [
+        "docs/forge-2027/EVIDENCE.md",
+        "docs/POLICIES.md"
+      ],
+      "remaining_risk": "Throttle adds one short database round-trip per limited request; no IP-level edge limiting in front of the service.",
+      "owner": "Venturo engineering",
+      "next_action": "Pair with edge/CDN rate limiting in hosting before industrial deployment.",
       "layers": {
         "required_behavior": "PASS",
         "browser_interactive": "NOT RUN",

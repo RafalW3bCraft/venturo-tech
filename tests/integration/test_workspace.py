@@ -371,6 +371,8 @@ def test_credit_lease_and_midnight(clients, monkeypatch):
         db.execute("update vt_trial_calls set finished=now()-interval '70 seconds'")
     assert u.post(ASK, json=followup).status_code == 409
     ws.limits.clear()
+    with ws.database() as db:
+        db.execute("delete from vt_throttle")
     assert u.post(ASK, json=PROMPT).status_code == 429
     with ws.database() as db:
         db.execute("update vt_trial_calls set started=now()-interval '1 day'")
@@ -704,4 +706,19 @@ def test_totp_mfa_lifecycle(clients):
         == 200
     )
     assert u.post("/api/work/logout", json={}).is_success
+    assert u.post("/api/work/login", json=creds).status_code == 200
+
+
+def test_throttle_is_shared_in_postgres(clients):
+    u, _a = clients
+    assert u.post("/api/work/register", json=creds).is_success
+    bad = {**creds, "password": "wrong password long enough"}
+    for _ in range(8):
+        assert u.post("/api/work/login", json=bad).status_code == 401
+    assert u.post("/api/work/login", json=bad).status_code == 429
+    # Clearing in-process state does not reset the shared database counter.
+    ws.limits.clear()
+    assert u.post("/api/work/login", json=bad).status_code == 429
+    with ws.database() as db:
+        db.execute("delete from vt_throttle")
     assert u.post("/api/work/login", json=creds).status_code == 200

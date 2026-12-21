@@ -71,6 +71,13 @@ intentional). Fix: the fixture now uses 12 s of normal movement plus 12 s of a
 repeated frame (`loop=144:start=144`, 24 s clip). The affected test passed
 after the fix and the full suite was rerun.
 
+## Shared PostgreSQL rate-limit evidence
+
+- `tests/integration/test_workspace.py::test_throttle_is_shared_in_postgres`:
+  nine failed logins reach the per-email limit (429), clearing in-process
+  `ws.limits` does not reset it, and clearing `vt_throttle` restores access.
+- `test_credit_lease_and_midnight` updated to clear the shared counter.
+
 ## Optional TOTP MFA evidence
 
 - `tests/integration/test_workspace.py::test_totp_mfa_lifecycle`: setup secret

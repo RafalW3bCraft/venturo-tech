@@ -34,6 +34,14 @@ docker build -t venturo-forge-2027:local .   # succeeded; container smoke passed
   external (Render migration, physical camera/HLS, email/speaker, live
   identities, labeled footage, security review) or deferred (Hindi/Tamil).
 
+## Loop iteration · shared PostgreSQL rate limiting
+
+- Replaced process-local throttle counters with a PostgreSQL `vt_throttle`
+  upsert (atomic per-window counter, hourly cleanup, in-memory fallback when
+  no DATABASE_URL is configured). R-28 PASS; gate 21 remains BLOCKED for MFA
+  enforcement/admin MFA, retention policy and independent review.
+- Python tests now 139. Kane `whoami` returned "Couldn't verify" at loop start.
+
 ## Loop iteration · optional TOTP MFA
 
 - Added TOTP MFA for member accounts: `/api/work/mfa` setup/enable/disable,

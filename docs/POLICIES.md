@@ -63,8 +63,10 @@ tracked in `docs/forge-2027/requirements.json`.
   administrative changes revoke other sessions and tabs.
 - Optional TOTP two-factor authentication is available for member accounts;
   disabling requires the current password and a valid code.
+- Rate-limit counters are shared in PostgreSQL so limits survive restarts and
+  apply across server processes using the same database.
 - **Outstanding controls:** enforced MFA, recovery codes, account recovery
-  and distributed rate limiting remain open and block production use.
+  and edge-level rate limiting remain open and block production use.
 
 ## 5. AI and provider policy
 

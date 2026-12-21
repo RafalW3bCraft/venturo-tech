@@ -82,6 +82,9 @@ CREATE TABLE IF NOT EXISTS vt_shift_cost_shares (
  recipient_uid bigint not null references vt_users(id) on delete cascade,
  created timestamptz not null default now(), unique(record_id, recipient_uid));
 CREATE INDEX IF NOT EXISTS vt_shift_cost_share_recipient ON vt_shift_cost_shares(recipient_uid, record_id);
+CREATE TABLE IF NOT EXISTS vt_throttle (
+ key text primary key, window_end timestamptz not null, count integer not null);
+CREATE INDEX IF NOT EXISTS vt_throttle_end ON vt_throttle(window_end);
 """
 
 
@@ -108,6 +111,27 @@ def database():
 
 
 def throttle(key, maximum, period=60):
+    if os.getenv("DATABASE_URL"):
+        # Shared counters survive restarts and work across multiple processes.
+        name = digest("throttle:" + repr(key))
+        with database() as db:
+            row = db.execute(
+                """insert into vt_throttle(key,window_end,count)
+                values(%s,now()+(%s*interval '1 second'),1)
+                on conflict(key) do update set
+                  count=case when vt_throttle.window_end<=now() then 1 else vt_throttle.count+1 end,
+                  window_end=case when vt_throttle.window_end<=now()
+                    then now()+(%s*interval '1 second') else vt_throttle.window_end end
+                returning count""",
+                (name, period, period),
+            ).fetchone()
+            if row["count"] > maximum:
+                raise HTTPException(429, "Rate limit reached. Try again later.")
+            if row["count"] % 100 == 1:
+                db.execute(
+                    "delete from vt_throttle where window_end < now() - interval '1 hour'"
+                )
+        return
     now = time.monotonic()
     with lock:
         if len(limits) > 3000:
