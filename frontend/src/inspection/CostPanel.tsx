@@ -513,7 +513,7 @@ export default function CostPanel({
           />
         </label>
       </div>
-      <dl className="dg-cost-result" aria-live="polite">
+      <dl className="dg-cost-result">
         <div>
           <dt>Confirmed interval union</dt>
           <dd>
@@ -541,7 +541,7 @@ export default function CostPanel({
             s)
           </dd>
         </div>
-        <div>
+        <div aria-live="polite">
           <dt>Estimated direct cost</dt>
           <dd>{costText}</dd>
         </div>

@@ -29,6 +29,18 @@ docker build -t venturo-forge-2027:local .   # succeeded; container smoke passed
 - Kane impact objective 1 failed on agent misstep + full-shift default; default fixed; rerun recorded in `docs/forge-2027/kane/impact.md`.
 - Physical camera/HLS, email/audible delivery, live identities/mobile, labeled plant footage, staging load, independent security review and live Meko recall are BLOCKED/NOT RUN in ledger. Container build/smoke passed.
 
+## Audit and iteration loop
+
+- ECC-guided audit in `docs/forge-2027/AUDIT.md`; two HIGH findings fixed
+  (stable `recordImpact` callback; scoped `aria-live`), 52 Vitest and 15
+  Playwright product tests passed after the fixes.
+- Kane passed: signed-out, impact guard, overview. Kane assistant objective
+  blocked by provider `whoami` fetch failure; rerun command in
+  `docs/forge-2027/kane/assistant-threshold.md`.
+- Policies in `docs/POLICIES.md`; comparable products in
+  `docs/forge-2027/COMPETITIVE.md`; copyright attribution to RafalW3bCraft
+  added to README, landing footer and docs.
+
 ## Evidence
 
 - `docs/forge-2027/COVERAGE.md`, `requirements.json`, `EVIDENCE.md`

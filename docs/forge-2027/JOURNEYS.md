@@ -9,14 +9,14 @@ Statuses use PASS / FAIL / BLOCKED / NOT RUN / DEFERRED.
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | J01 | Signed-out entry, protected deep links, registration, login, return destination | PASS | PASS | PASS | PASS | N/A | N/A | `workflows.spec.ts` navigation at 4 widths; Kane signed-out session `f183ba55` returned `/account?next=inspect`. |
 | J02 | Profile, password, sessions, end-others, logout, cross-tab expiry | PASS | PASS | NOT RUN | PASS | N/A | N/A | `test_sessions_and_redaction`, `test_password_rotation_and_identity_guard`, cross-tab logout Playwright. |
-| J03 | Empty overview, saved observations, isolation, retry | PASS | PASS | NOT RUN | PASS | N/A | N/A | Overview empty/retry Playwright; history isolation integration. |
+| J03 | Empty overview, saved observations, isolation, retry | PASS | PASS | PASS | PASS | N/A | N/A | Overview empty/retry Playwright; history isolation integration; Kane overview objective passed (session f5a712a8). |
 | J04 | Local recording picker, play, capture, export, replace/disconnect | PASS | PASS | NOT RUN | PASS | N/A | N/A | `impact.spec.ts` uploads `capping.webm`, captures and reconciles download; deeper replay script retained but not re-run. |
 | J05 | Webcam selection, grant, deny, busy, unplug, switch | NOT RUN | NOT RUN | NOT RUN | N/A | N/A | BLOCKED | No physical camera in this run; prior software-only evidence is historical. |
 | J06 | HTTPS HLS gateway, invalid input, blocked playback, disconnect, switch | NOT RUN | NOT RUN | NOT RUN | N/A | BLOCKED | BLOCKED | No authorized gateway in this run; hls.js code unchanged. |
 | J07 | Region, threshold, calibrate, reset, invalid values | PASS | PASS | NOT RUN | PASS | N/A | N/A | Assistant threshold confirm/cancel at 390/1363; agent/session vitest. |
 | J08 | Motion, low motion, pause, restart, glare, dark, obstruction, frozen frames | PASS | PASS | NOT RUN | PASS | N/A | BLOCKED | Unit tests for signals/session/watch and assistant low-motion flow; real plant footage blocked. |
 | J09 | Capture, acknowledge, replay, review, correct, duplicate click | PASS | PASS | NOT RUN | PASS | NOT RUN | N/A | Capture/export/report Playwright; review boundary integration; live Meko write not repeated. |
-| J10 | Assistant propose, confirm, cancel, reminders, voice, stop, clear | PASS | PASS | NOT RUN | PASS | N/A | N/A | `assistant.spec.ts` two widths and reminder/speech tests. |
+| J10 | Assistant propose, confirm, cancel, reminders, voice, stop, clear | PASS | PASS | BLOCKED | PASS | N/A | N/A | `assistant.spec.ts` two widths and reminder/speech tests; Kane objective failed on design then Kane verification failed (fetch failed), see `kane/assistant-threshold.md`. |
 | J11 | Local guidance, NVIDIA text/image, decline upload, malformed/timeout/quota | PASS | PASS | NOT RUN | PASS | NOT RUN | N/A | Provider doubles in integration; no real provider call this cycle. |
 | J12 | Shift A approval, Shift B recall, no match, failed write, site isolation | NOT RUN | NOT RUN | NOT RUN | PASS | BLOCKED | N/A | Provider-double tests pass; live Meko reconciliation not repeated. |
 | J13 | Viewer credits, daily refill, extra requests, admin approve/decline, concurrency | PASS | PASS | NOT RUN | PASS | N/A | N/A | Credit integration tests and viewer credit Playwright. |

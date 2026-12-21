@@ -1,5 +1,7 @@
 # Venturo Tech
 
+**Copyright © 2026 RafalW3bCraft — designed and built by RafalW3bCraft.** Released under the MIT License.
+
 [Live site](https://venturo.cv) · [Inspect a video](https://venturo.cv/inspect) · [Recent observations](https://venturo.cv/dashboard)
 
 ## Our mission
@@ -28,13 +30,13 @@ Select **Recording** and **Browse files** to open a video you are authorized to 
 
 ## Choose a workspace
 
-| Area | Who can use it | What to try |
-| --- | --- | --- |
-| [Inspection desk](https://venturo.cv/inspect) | Signed-in members | Select a video or camera, calibrate a region and export the decision log. |
-| [Personal workspace](https://venturo.cv/account) | Registered viewers | Save source presets and readings, monitor changes, manage history, rotate a password and sign out other devices. |
-| [Line assistant](https://venturo.cv/inspect) | Local guidance for members, manual NVIDIA trials for viewers, advanced features for operators | Type “set up CCTV” or “set threshold to 25%”. Confirm proposed threshold changes before applying them. Operators can choose whether to share a single frame or request automatic review of sustained flags. |
-| [Access management](https://venturo.cv/admin) | Administrator | Review extra credit requests, grant operator access, suspend users and check the access history. |
-| [Overview](https://venturo.cv/dashboard) | Signed-in members | Open a source or review your own recent readings and notification status. |
+| Area                                             | Who can use it                                                                                | What to try                                                                                                                                                                                                 |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Inspection desk](https://venturo.cv/inspect)    | Signed-in members                                                                             | Select a video or camera, calibrate a region and export the decision log.                                                                                                                                   |
+| [Personal workspace](https://venturo.cv/account) | Registered viewers                                                                            | Save source presets and readings, monitor changes, manage history, rotate a password and sign out other devices.                                                                                            |
+| [Line assistant](https://venturo.cv/inspect)     | Local guidance for members, manual NVIDIA trials for viewers, advanced features for operators | Type “set up CCTV” or “set threshold to 25%”. Confirm proposed threshold changes before applying them. Operators can choose whether to share a single frame or request automatic review of sustained flags. |
+| [Access management](https://venturo.cv/admin)    | Administrator                                                                                 | Review extra credit requests, grant operator access, suspend users and check the access history.                                                                                                            |
+| [Overview](https://venturo.cv/dashboard)         | Signed-in members                                                                             | Open a source or review your own recent readings and notification status.                                                                                                                                   |
 
 ## Architecture and release
 
@@ -68,4 +70,4 @@ python -m pytest tests/integration/test_workspace.py tests/integration/test_insp
 
 ## License
 
-[MIT](LICENSE) covers the application. The sample video and image credits retain their original terms. See [media attribution](docs/contextcon/VERIFICATION.md) and [asset licenses](frontend/public/licenses).
+Copyright © 2026 RafalW3bCraft. Venturo Tech was designed and built by RafalW3bCraft. [MIT](LICENSE) covers the application. The sample video and image credits retain their original terms. See [media attribution](docs/contextcon/VERIFICATION.md) and [asset licenses](frontend/public/licenses).

@@ -431,6 +431,9 @@ export default function Landing() {
         <span className="cinema-provenance">
           <i /> GUIDED SIMULATION<span> / SYNTHETIC VISUALS & TELEMETRY</span>
         </span>
+        <span className="cinema-provenance">
+          © 2026 RafalW3bCraft · Built by RafalW3bCraft
+        </span>
         <nav aria-label="Story chapters">
           {chapterNames.map((name, i) => (
             <a

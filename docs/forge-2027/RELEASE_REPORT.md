@@ -30,7 +30,14 @@
   TypeScript/Vite build: succeeded. Playwright product suite: 15 passed
   (Chromium; 320–1440; axe 0 violations at 390/1440). Impact spec rerun after
   default fix: passed.
-- Kane signed-out objective: passed (`run_end`, session `f183ba55`).
+- Kane: signed-out (`f183ba55`), impact guard (`2084e1f6`) and overview
+  (`f5a712a8`) objectives passed; assistant objective failed on design and a
+  later rerun was blocked by Kane `whoami` `fetch failed`. See `EVIDENCE.md`.
+- ECC-guided audit completed (`AUDIT.md`): two HIGH findings fixed and
+  re-verified; full Playwright 15 passed and Vitest 52 passed after fixes.
+- Product policies (`docs/POLICIES.md`) and comparable-product research
+  (`COMPETITIVE.md`) added; copyright attribution to RafalW3bCraft added to
+  README, landing footer and docs.
 - Coverage: see [COVERAGE.md](COVERAGE.md) (15/23 applicable requirements PASS, 6/6 technical tasks PASS;
   remaining BLOCKED/NOT RUN/DEFERRED are external or unrun layers).
 - Production container: `docker build` succeeded; smoke on port 8128 with

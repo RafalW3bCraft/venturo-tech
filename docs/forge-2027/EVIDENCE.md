@@ -50,6 +50,22 @@ kane-cli run --headless "<signed-out objective>" --agent
     destination http://127.0.0.1:8127/account?next=inspect
 ```
 
+## Kane runs this cycle
+
+| Objective | Session | Result |
+| --- | --- | --- |
+| Signed-out contract | `f183ba55-b32d-479c-9b75-8fd178291be6` | PASS (`run_end`, 59.3s) |
+| Impact cost run 1 | `d5a8fbd0-517d-4641-bd62-f6d41ad62a62` | FAIL (agent misstep + full-shift default; UI fixed) |
+| Impact guard + Unknown cost | `2084e1f6-f0aa-43f8-88c1-b6731af78353` | PASS (`run_end`, 173s) |
+| Overview empty state | `f5a712a8-e371-4a92-8970-559884167c7f` | PASS (`run_end`, 179.6s) |
+| Assistant no-source guard | `73f4f606-38ad-45cd-99d8-e491256923e5` | FAIL (objective design), rerun timeout, then Kane `whoami` reported `Couldn't verify · fetch failed` |
+
+## ECC audit
+
+See [AUDIT.md](AUDIT.md). Two HIGH findings fixed (unstable callback,
+chatty aria-live); MEDIUM items accepted with reasons; `npm audit` shows
+moderate dev-only advisories (vitest/@vitest/mocker, semver).
+
 ## Cost reconciliation evidence
 
 - Deterministic unit test (Python and TypeScript): confirmed 10–40s and

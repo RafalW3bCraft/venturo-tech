@@ -1,0 +1,36 @@
+# Kane objectives · assistant threshold guard
+
+- Target: disposable local hosted app `http://127.0.0.1:8127` with disposable PostgreSQL, Chromium 1259 via `KANE_CLI_CHROME_PATH`.
+
+## Run 1 · failed (objective design, not a product defect)
+
+- Session: `73f4f606-38ad-45cd-99d8-e491256923e5`
+- Result: `run_end` failed (`result_code` 710), duration 130.4s
+- Objective asked Kane to propose a threshold change and cancel while no
+  source was connected. The assistant correctly refused the command until a
+  source is playing, so no proposal or Cancel button existed. Kane's verifier
+  classified the run as failed because the objective expected controls that
+  the product intentionally withholds in that state.
+
+## Run 2 · timeout (no terminal event)
+
+- Result: `timeout 240` exited 124 with no `run_end`; not counted as a pass.
+
+## Run 3 · blocked by provider verification
+
+- `kane-cli whoami` reported `Couldn't verify · fetch failed` and the run
+  exited immediately with code 2 and no stream output. LambdaTest's
+  `test-manager.lambdatest.com` returned HTTP 200 via curl, so this is a
+  Kane CLI/provider-side verification failure rather than an application
+  failure.
+
+## Rerun command (when Kane verification is available)
+
+```sh
+KANE_CLI_CHROME_PATH=/home/watcher/.cache/ms-playwright/chromium-1259/chrome-linux64/chrome \
+  kane-cli run --headless --timeout 360 \
+  "Open http://127.0.0.1:8127/account, choose Create account, register with a new random email at example.invalid and a long random password, wait for My workspace, then open http://127.0.0.1:8127/inspect#assistant. With no source connected, type set threshold to 5% in the assistant message box and press Enter. Verify the assistant reply mentions connecting or playing a source and that no Confirm change button appears in the chat." --agent
+```
+
+The assistant threshold confirm/cancel and no-source behavior remain covered by
+`frontend/tests/product/assistant.spec.ts` and `agent.test.ts` (fresh green).

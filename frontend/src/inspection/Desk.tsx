@@ -2,7 +2,7 @@ import "./assistant.css";
 import type { Rule } from "./agent";
 import Nav from "./Nav";
 import FieldCheck from "./FieldCheck";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Camera,
   Cctv,
@@ -198,6 +198,9 @@ export default function Desk({ member }: { member: Member }) {
   const draft = useRef<Rule | null>(null);
   const run = useRef<Run | null>(null);
   const impact = useRef("");
+  const recordImpact = useCallback((text: string) => {
+    impact.current = text;
+  }, []);
   const limitRef = useRef(limit);
   useEffect(() => {
     limitRef.current = limit;
@@ -1170,12 +1173,7 @@ export default function Desk({ member }: { member: Member }) {
               )}
             </section>
           </div>
-          <CostPanel
-            me={member}
-            onSummary={(text) => {
-              impact.current = text;
-            }}
-          />
+          <CostPanel me={member} onSummary={recordImpact} />
           <Monitor
             run={run.current}
             draft={draft}

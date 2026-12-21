@@ -1,5 +1,7 @@
 # Venturo Tech · FORGE 2027 engineering record
 
+Copyright © 2026 RafalW3bCraft — designed and built by RafalW3bCraft (MIT License).
+
 Track 06 · Open Innovation · Great Lakes FORGE 2027. This directory holds the
 machine-readable requirement ledger, generated coverage report, evidence,
 decision log, user/operations guides, cost workbook, AI evaluation and release
@@ -14,6 +16,7 @@ Start here:
 5. [User guide](USER_GUIDE.md), [operations and recovery](OPERATIONS.md) and [release checklist](RELEASE_CHECKLIST.md)
 6. [AI evaluation](AI_EVALUATION.md), [cost workbook](COST_WORKBOOK.md) and [rubric map](RUBRIC.md)
 7. [Release report](RELEASE_REPORT.md), [PR draft](PR_DRAFT.md) and [upstream reference log](UPSTREAM.md)
+8. [Product policies](../POLICIES.md) and [comparable products](COMPETITIVE.md)
 
 Verify the current tree with:
 

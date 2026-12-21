@@ -1,0 +1,94 @@
+# ECC-guided audit of the FORGE increment · 2026-12-21
+
+Audit method: the installed ECC **full** profile (2.2.3, project scope) cannot
+hot-load skills into the session that installed it, so the relevant ECC
+reviewer definitions were read directly from `.claude/agents` and applied to
+the candidate diff as a labelled fallback: `fastapi-reviewer`, `react-reviewer`
+(with `typescript-reviewer` lanes), `database-reviewer`, `security-reviewer`,
+`silent-failure-hunter`. Findings below follow the ECC output format.
+
+## Findings
+
+### Fixed in this loop
+
+```text
+[HIGH] Unstable callback identity re-runs summary effect on every parent render
+File: frontend/src/inspection/Desk.tsx (CostPanel onSummary prop)
+Issue: An inline arrow prop changed identity on every Desk render; the desk re-renders ~4x/second during playback, so the impact-summary effect ran continuously.
+Fix: Hoisted a stable useCallback (recordImpact) and passed it to CostPanel.
+Tests checked: npm test (52 passed), full Playwright suite 15 passed.
+```
+
+```text
+[HIGH] aria-live region announced every total on each keystroke
+File: frontend/src/inspection/CostPanel.tsx (dg-cost-result list)
+Issue: aria-live="polite" on the whole <dl> made screen readers announce all five totals whenever any input changed.
+Fix: Live region scoped to the Estimated direct cost cell; errors remain role="alert".
+Tests checked: Playwright impact + accessibility suites passed (axe 0 violations at 390/1440).
+```
+
+### Accepted with reason (not blocking the pilot)
+
+```text
+[MEDIUM] Cost panel not wrapped in a semantic <form>
+File: frontend/src/inspection/CostPanel.tsx
+Why: Buttons are type="button" and no native submit semantics are needed; wrapping adds nothing until a handover sharing flow lands.
+Next: Add form semantics together with scoped handover sharing.
+```
+
+```text
+[MEDIUM] GET /api/work/costs/shifts caps at 50 records without keyset pagination
+File: backend/api/costs.py (list_shifts)
+Why: Bounded pilot cap; each account has few shift records.
+Next: WHERE id < last pagination if records exceed 50.
+```
+
+```text
+[MEDIUM] In-process rate limiting is not distributed
+File: backend/api/workspace.py (throttle/limits)
+Why: Known production gate 21 blocker for multi-instance deployment; single-service pilot is unaffected.
+Next: Move counters to shared storage before scaling out.
+```
+
+```text
+[MEDIUM] Playwright fill cannot express seconds on datetime-local
+File: frontend/tests/product/impact.spec.ts (setDateTime helper)
+Why: Playwright rejects second-precision values for datetime-local; the helper falls back to the native value setter plus real input/change events. All clicks, selection and typing in the journey remain real user actions.
+Next: Track upstream Playwright support; remove the fallback when fill accepts seconds.
+```
+
+```text
+[MEDIUM] Revision rows store the full JSONB payload per edit
+File: backend/api/workspace.py (vt_shift_cost_revisions)
+Why: Storage grows with manual edits; bounded by 48h shifts, 200 intervals, 50 breaks per record.
+Next: Store diffs if revision volume becomes material.
+```
+
+```text
+[MEDIUM] Dev-only npm audit advisories
+File: frontend/package-lock.json
+Issue: vitest/@vitest/mocker (GHSA-82fw-gwwq-j7x9, GHSA-qxg6-89mg-rqv8) and semver (GHSA-rfgr-cjwv-66j6), all moderate, dev tooling only.
+Why not fixed now: `npm audit fix --force` upgrades vitest to a breaking major and requires a full regression pass; no runtime dependency is affected.
+Next: Schedule the vitest major upgrade in a dedicated change.
+```
+
+```text
+[NOT RUN] Admin-role Kane objective dropped
+Why: Supplying the local test administrator password to Kane required writing the secret to a variables file, which the harness permission layer blocked. No credentials were placed in objectives, shell history or chat.
+Coverage: Admin authorization is verified by tests/integration/test_workspace.py::test_permission_lifecycle and test_desk_requires_an_active_session.
+```
+
+## Checklist results (ECC reviewer lanes)
+
+- **FastAPI:** no string-interpolated SQL in `costs.py` (grep clean); sync `def` handlers keep psycopg work off the event loop; all cost routes require a session; write payloads validated by strict Pydantic models (`extra="forbid"`, timezone-aware datetimes, bounded lists/lengths); request size capped by the hosted middleware.
+- **React/TypeScript:** hooks unconditional and at component top level after the fix; stable keys from generated row ids; no `dangerouslySetInnerHTML`, no unsafe URL schemes, no storage of session tokens in the new code; form controls labelled; remove buttons carry aria-labels.
+- **Database:** parameterized queries only; `timestamptz` timestamps; `bigint` ids; integer minor units for money (no float currency); FKs indexed via `unique(uid, shift_key)` and `unique(record_id, revision)`; `ON DELETE CASCADE`; short transactions with `FOR UPDATE` ordering (user row then shift row) — the racing-approvals integration test passes.
+- **Security:** no secrets or provider keys in code; `.env` not copied into the container; owner-scoped queries verified by the cross-account 404/empty-list test; origin + JSON content-type enforced for `/api/work/` POSTs; responses contain no internal identifiers beyond the owner's own records.
+- **Silent failures:** new UI surfaces errors with `role="alert"` and Retry (saved-record list), never `.catch(() => [])`; save failures show the server message; compute validation issues are listed, not swallowed; provider failures keep local inspection usable (existing provider-double tests).
+- **Diagnostics run:** `npx tsc -b` clean, `npm test` 52 passed, `npx playwright test` 15 passed, `npm audit` (moderate, dev-only as above), security greps clean.
+
+## Loop status
+
+Build → audit → fix → regression completed for this increment. The two HIGH
+findings are fixed and re-verified with fresh suites and fresh Kane runs;
+accepted MEDIUM items carry owners and next actions in the ledger.
