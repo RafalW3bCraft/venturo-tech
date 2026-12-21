@@ -32,6 +32,15 @@
   mentioning playing a source (`assistant_reply_source_guidance: true`) and no
   Confirm change button appeared (`confirm_change_button_visible: false`).
 
+## Run 5 · passed again after MFA and shared-throttle changes
+
+- Session: `45f50f1d-81e6-4b21-ba7f-200f0f86c93f`
+- Result: `run_end` status `passed`, duration 256.9s, bifurcated 2 runs
+- Verified after the login form gained the optional authenticator code field:
+  reply mentioned connecting or playing a source and no Confirm change button
+  appeared in the chat. A transient `whoami` "Couldn't verify" at the start of
+  the iteration cleared before this run.
+
 ## Rerun command (when Kane verification is available)
 
 ```sh

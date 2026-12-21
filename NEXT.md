@@ -40,7 +40,9 @@ docker build -t venturo-forge-2027:local .   # succeeded; container smoke passed
   upsert (atomic per-window counter, hourly cleanup, in-memory fallback when
   no DATABASE_URL is configured). R-28 PASS; gate 21 remains BLOCKED for MFA
   enforcement/admin MFA, retention policy and independent review.
-- Python tests now 139. Kane `whoami` returned "Couldn't verify" at loop start.
+- Python tests now 139. Kane `whoami` briefly returned "Couldn't verify" then
+  recovered; the assistant no-source guard objective was rerun against the new
+  build and passed (session `45f50f1d`).
 
 ## Loop iteration · optional TOTP MFA
 
