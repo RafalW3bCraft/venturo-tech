@@ -20,13 +20,14 @@ python -m pytest tests/unit tests/integration/test_workspace.py tests/integratio
 (cd frontend && npm run format:check && npm test && npm run build)
 (cd frontend && npx playwright test)
 python scripts/forge_coverage.py --check
+docker build -t venturo-forge-2027:local .   # succeeded; container smoke passed on port 8128
 ```
 
 ## Unresolved failures / blockers
 
 - Render free PostgreSQL expiry 2027-01-16 12:49 UTC — needs authorized backup/migration (no Render credentials in session).
 - Kane impact objective 1 failed on agent misstep + full-shift default; default fixed; rerun recorded in `docs/forge-2027/kane/impact.md`.
-- Container build/smoke, physical camera/HLS, email/audible delivery, live identities/mobile, labeled plant footage, staging load, independent security review and live Meko recall are BLOCKED/NOT RUN in ledger.
+- Physical camera/HLS, email/audible delivery, live identities/mobile, labeled plant footage, staging load, independent security review and live Meko recall are BLOCKED/NOT RUN in ledger. Container build/smoke passed.
 
 ## Evidence
 
@@ -45,4 +46,4 @@ cd /home/watcher/Desktop/venturo-tech-forge-2027 && \
 
 ## Next acceptance criterion
 
-Either (a) authorized Render backup/restore rehearsal on a separate disposable database, or (b) production container build with `/readyz`, sign-in, desk cost save/reopen and export smoke check.
+Authorized Render backup/restore rehearsal on a separate disposable database before 2027-01-16 12:49 UTC, or full browser journey repeated against the built container and pushed only after explicit publication authorization.

@@ -3,7 +3,7 @@
 ## Revision and environment
 
 - **Base SHA:** `afea7105cf97b1f9c973da5e97389d8cd0df0f2b` (`main`, `origin/main`, `origin/contextcon/venturo-tech`)
-- **Candidate SHA:** `77beba37429fbcf2660f0cf3f3a247bda1b924b0` on branch `forge-2027/industrial-intelligence` in worktree `/home/watcher/Desktop/venturo-tech-forge-2027` (documentation commit follows; local only, not pushed or deployed)
+- **Candidate SHA:** `77beba37429fbcf2660f0cf3f3a247bda1b924b0` on branch `forge-2027/industrial-intelligence` in worktree `/home/watcher/Desktop/venturo-tech-forge-2027`; documentation/coverage commits follow (local only, not pushed or deployed)
 - **Environment:** Debian Linux; Python 3.13.5 in `.venv`; Node 22.24.0; disposable PostgreSQL 17.12 on 127.0.0.1:55432; Playwright 1.55 Chromium 1259; kane-cli 0.10.20 authenticated; ECC 2.2.3 full profile (project scope, no hooks, git-excluded)
 - **Live deployment:** `venturo.cv` `/readyz` returned ready after cold start; live revision remains `2f9bc80` (December 19). Candidate is not live.
 
@@ -31,8 +31,12 @@
   (Chromium; 320–1440; axe 0 violations at 390/1440). Impact spec rerun after
   default fix: passed.
 - Kane signed-out objective: passed (`run_end`, session `f183ba55`).
-- Coverage: see [COVERAGE.md](COVERAGE.md) (15/23 applicable requirements PASS;
+- Coverage: see [COVERAGE.md](COVERAGE.md) (16/23 applicable requirements PASS;
   remaining BLOCKED/NOT RUN/DEFERRED are external or unrun layers).
+- Production container: `docker build` succeeded; smoke on port 8128 with
+  disposable PostgreSQL returned `/readyz` 200, excluded `/api/v1/scenarios`,
+  `/demo` and `/capping.webm` (404), rejected signed-out cost list (401) and
+  saved a cost record with 50 eligible seconds and 50000 minor units.
 
 ## Working features
 
@@ -49,16 +53,16 @@ direct cost record with revisions, isolation and report reconciliation**.
   next action: account holder exports backup and rehearses restore on a
   separate database.
 - No authorized live identities/mobile browser, physical camera/HLS, labeled
-  plant footage, verified sending domain/speaker, container build, staging load
-  test or independent security review. Each is recorded with status and next
+  plant footage, verified sending domain/speaker, staging load test or
+  independent security review. Each is recorded with status and next
   action in `requirements.json`.
 - Real provider connectivity and live Meko recall were not repeated this cycle;
   historical evidence is not counted as fresh.
 
 ## Decisions
 
-- **Local pilot: READY** for supervised local use with disposable database and
-  authorized media.
+- **Local pilot: READY** for supervised local use with disposable database,
+  authorized media and the built production container.
 - **FORGE submission: CONDITIONAL** — Phase 1 materials prepared; needs
   organizer reuse clarification, unseen footage, demo video and human review.
   Nothing was published or submitted.

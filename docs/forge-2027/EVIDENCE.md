@@ -67,6 +67,22 @@ kane-cli run --headless "<signed-out objective>" --agent
   `docs/forge-2027/kane/impact.md` (failed run 1 exposed full-shift default;
   fix applied; rerun recorded).
 
+## Production container evidence
+
+```text
+docker build -t venturo-forge-2027:local .
+  → succeeded, image sha256:e16465beb4c82fef8dbfc7af40f145ee978fee5c317e0152591a947d742cdd06
+docker run --network host -e DATABASE_URL=<disposable> -e PORT=8128 venturo-forge-2027:local
+  → /readyz 200 {"ready":true}; /account 200; /inspect 303 redirect;
+    /api/v1/scenarios 404; /demo 404; /capping.webm 404;
+    signed-out /api/work/costs/shifts 401;
+    register 200 viewer; POST /api/work/costs/shifts 200
+    {eligible_seconds: 50, estimated_cost_minor: 50000, revision: 1}
+```
+
+The container excludes `.env`, simulations and private media, and includes
+`backend/api/costs.py` copied explicitly in the Dockerfile.
+
 ## Live checks (read-only)
 
 - `https://venturo.cv/readyz`: first request timed out at 20s during free-plan
@@ -82,7 +98,7 @@ kane-cli run --headless "<signed-out objective>" --agent
   the hosted product; excluded from this run (not counted as pass or fail).
 - Kane impact run 1 failed due to an agent misstep and a UI default that made a
   new interruption cover the whole shift; the default was fixed to require an
-  explicit end time.
+  explicit end time. Corrected Kane run passed (session 2084e1f6).
 - Real provider connectivity, live Meko recall, physical camera/HLS, email and
   audible delivery, Render backup/migration, staging load, security review and
   unseen plant footage remain BLOCKED or NOT RUN as recorded in the ledger.

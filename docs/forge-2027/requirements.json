@@ -1239,14 +1239,16 @@
         "R-16"
       ],
       "test_ids": [],
-      "status": "NOT RUN",
-      "result": "Dockerfile reviewed and updated; image build and container journey not executed this cycle.",
+      "status": "PASS",
+      "result": "docker build succeeded (venturo-forge-2027:local, image sha256:e16465beb4c82fef8dbfc7af40f145ee978fee5c317e0152591a947d742cdd06). Container smoke on 127.0.0.1:8128 with disposable PostgreSQL: /readyz 200, /account 200, /inspect 303, /api/v1/scenarios 404, /demo 404, /capping.webm 404, signed-out /api/work/costs/shifts 401, register 200 viewer, cost save 200 with eligible_seconds 50, estimated_cost_minor 50000, revision 1.",
       "environment": "Debian Linux; Python 3.13.5 (.venv); Node 22.24.0; disposable PostgreSQL 17.12 at 127.0.0.1:55432; Playwright 1.55 Chromium 1259; kane-cli 0.10.20",
       "revision": "77beba37429fbcf2660f0cf3f3a247bda1b924b0",
-      "evidence_refs": [],
+      "evidence_refs": [
+        "docs/forge-2027/EVIDENCE.md"
+      ],
       "remaining_risk": "Container build untested with new module.",
       "owner": "Venturo engineering",
-      "next_action": "Run docker build and repeat representative journey against the container.",
+      "next_action": "Run the full browser journey against the container in CI.",
       "layers": {
         "required_behavior": "NOT RUN",
         "browser_interactive": "NOT RUN",

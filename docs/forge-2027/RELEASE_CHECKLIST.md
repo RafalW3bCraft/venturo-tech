@@ -8,7 +8,7 @@
 - [x] Cost reconciliation across UI, API, PostgreSQL and report
 - [x] Coverage script passes
 - [x] No production `.env`, provider calls or private footage used
-- [ ] Production container build and smoke journey (NOT RUN)
+- [x] Production container build and smoke journey (image built; /readyz, exclusion, auth and cost save checked)
 
 ## FORGE submission (CONDITIONAL)
 
