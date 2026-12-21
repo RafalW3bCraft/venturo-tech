@@ -23,6 +23,17 @@ python scripts/forge_coverage.py --check
 docker build -t venturo-forge-2027:local .   # succeeded; container smoke passed on port 8128
 ```
 
+## Loop iteration · handover sharing
+
+- Added `vt_shift_cost_shares`, owner share/list/revoke endpoints and a
+  read-only shared view in the cost panel.
+- Fresh: 137 Python tests, 52 Vitest, 16 Playwright product tests (including
+  `handover.spec.ts`); coverage check regenerated; Kane `whoami` verified but
+  the already-passing assistant objective was not re-run to conserve credits.
+- Next locally actionable item: none blocking; remaining ledger items are
+  external (Render migration, physical camera/HLS, email/speaker, live
+  identities, labeled footage, security review) or deferred (Hindi/Tamil).
+
 ## Unresolved failures / blockers
 
 - Render free PostgreSQL expiry 2027-01-16 12:49 UTC — needs authorized backup/migration (no Render credentials in session).

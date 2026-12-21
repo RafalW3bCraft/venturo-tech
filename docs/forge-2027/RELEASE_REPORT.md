@@ -51,7 +51,8 @@ Signed-out protection and return destination; account/session/admin flows;
 personal overview; local recording playback/capture/export; assistant
 proposals with confirmation; threshold/zone controls; low-motion watch;
 provider-double-tested cloud boundaries; credits; **confirmed interruption and
-direct cost record with revisions, isolation and report reconciliation**.
+direct cost record with revisions, isolation and report reconciliation**;
+**scoped read-only handover sharing with revocation**.
 
 ## Open risks and blockers
 

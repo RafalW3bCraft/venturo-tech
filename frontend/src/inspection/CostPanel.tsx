@@ -38,7 +38,10 @@ type SavedRecord = {
   estimated_cost_minor: number | null;
   revision: number;
   saved_at: string;
+  read_only?: boolean;
+  shared_by?: string;
 };
+type Share = { recipient_uid: number; email: string; created: string };
 function initialShift() {
   const end = new Date();
   end.setSeconds(0, 0);
@@ -74,6 +77,17 @@ export default function CostPanel({
   const [records, setRecords] = useState<SavedRecord[]>([]);
   const [listError, setListError] = useState("");
   const [refresh, setRefresh] = useState(0);
+  const [currentId, setCurrentId] = useState<number | null>(null);
+  const [readOnly, setReadOnly] = useState(false);
+  const [sharedBy, setSharedBy] = useState("");
+  const [shares, setShares] = useState<Share[]>([]);
+  const [shareEmail, setShareEmail] = useState("");
+  const [shareBusy, setShareBusy] = useState(false);
+  const [shareMessage, setShareMessage] = useState("");
+  const [shareError, setShareError] = useState("");
+  const [sharedRecords, setSharedRecords] = useState<SavedRecord[]>([]);
+  const [sharedError, setSharedError] = useState("");
+  const [refreshShared, setRefreshShared] = useState(0);
   const parsedRate = parseRateToMinor(rateText);
   const rateMinor = parsedRate === "invalid" ? null : parsedRate;
   const result = useMemo(
@@ -170,6 +184,92 @@ export default function CostPanel({
       live = false;
     };
   }, [me.id, refresh]);
+  useEffect(() => {
+    let live = true;
+    setSharedError("");
+    request<SavedRecord[]>("costs/shifts/shared", undefined, me.id)
+      .then((data) => {
+        if (live) setSharedRecords(data);
+      })
+      .catch(() => {
+        if (live) setSharedError("Shared records unavailable.");
+      });
+    return () => {
+      live = false;
+    };
+  }, [me.id, refreshShared]);
+  useEffect(() => {
+    if (currentId === null || readOnly) {
+      setShares([]);
+      return;
+    }
+    let live = true;
+    request<Share[]>("costs/shifts/" + currentId + "/shares", undefined, me.id)
+      .then((data) => {
+        if (live) setShares(data);
+      })
+      .catch(() => {
+        if (live) setShares([]);
+      });
+    return () => {
+      live = false;
+    };
+  }, [me.id, currentId, readOnly, refresh]);
+  async function shareRecord() {
+    if (currentId === null || shareBusy || !shareEmail.trim()) return;
+    setShareBusy(true);
+    setShareMessage("");
+    setShareError("");
+    try {
+      const shared = await request<{ ok: boolean; email: string }>(
+        "costs/shifts/" + currentId + "/share",
+        { email: shareEmail.trim() },
+        me.id,
+      );
+      setShareEmail("");
+      setShareMessage("Shared with " + shared.email + " (read-only).");
+      setShares(
+        await request<Share[]>(
+          "costs/shifts/" + currentId + "/shares",
+          undefined,
+          me.id,
+        ),
+      );
+    } catch (e) {
+      setShareError(
+        e instanceof Error ? e.message : "Shift record could not be shared.",
+      );
+    } finally {
+      setShareBusy(false);
+    }
+  }
+  async function revokeShare(recipient: number, email: string) {
+    if (currentId === null || shareBusy) return;
+    setShareBusy(true);
+    setShareMessage("");
+    setShareError("");
+    try {
+      await request(
+        "costs/shifts/" + currentId + "/shares/" + recipient + "/remove",
+        {},
+        me.id,
+      );
+      setShareMessage("Revoked access for " + email + ".");
+      setShares(
+        await request<Share[]>(
+          "costs/shifts/" + currentId + "/shares",
+          undefined,
+          me.id,
+        ),
+      );
+    } catch (e) {
+      setShareError(
+        e instanceof Error ? e.message : "Share could not be revoked.",
+      );
+    } finally {
+      setShareBusy(false);
+    }
+  }
   function addRow() {
     setRows((old) => [
       ...old,
@@ -205,6 +305,13 @@ export default function CostPanel({
     setShiftKey(newKey());
     setMessage("");
     setError("");
+    setCurrentId(null);
+    setReadOnly(false);
+    setSharedBy("");
+    setShares([]);
+    setShareEmail("");
+    setShareMessage("");
+    setShareError("");
   }
   function open(record: SavedRecord) {
     setLabel(record.label);
@@ -232,7 +339,17 @@ export default function CostPanel({
     setCurrency(record.currency);
     setBasis(record.basis);
     setShiftKey(record.shift_key);
-    setMessage("Opened revision " + record.revision + " for review.");
+    setCurrentId(record.id);
+    setReadOnly(Boolean(record.read_only));
+    setSharedBy(record.shared_by || "");
+    setShareMessage("");
+    setShareError("");
+    setShares([]);
+    setMessage(
+      record.read_only
+        ? "Opened shared revision " + record.revision + " (read-only)."
+        : "Opened revision " + record.revision + " for review.",
+    );
     setError("");
   }
   async function save() {
@@ -267,6 +384,9 @@ export default function CostPanel({
         },
         me.id,
       );
+      setCurrentId(saved.id);
+      setReadOnly(false);
+      setSharedBy("");
       setMessage(
         "Saved revision " +
           saved.revision +
@@ -299,220 +419,228 @@ export default function CostPanel({
         are excluded, suspected time stays separate, and direct cost uses your
         rate, currency and basis. Nothing is inferred from motion alone.
       </p>
-      <div className="dg-cost-grid">
-        <label>
-          Shift name
-          <input
-            value={label}
-            maxLength={80}
-            onChange={(e) => setLabel(e.target.value)}
-            placeholder="Line 2 · Shift A"
-          />
-        </label>
-        <label>
-          Shift start
-          <input
-            type="datetime-local"
-            step="1"
-            value={shiftStart}
-            onChange={(e) => setShiftStart(e.target.value)}
-          />
-        </label>
-        <label>
-          Shift end
-          <input
-            type="datetime-local"
-            step="1"
-            value={shiftEnd}
-            onChange={(e) => setShiftEnd(e.target.value)}
-          />
-        </label>
-      </div>
-      <fieldset>
-        <legend>Interruptions</legend>
-        {rows.length === 0 && (
-          <p>
-            No interruptions recorded. Add confirmed, suspected or dismissed
-            time.
-          </p>
-        )}
-        {rows.map((row, index) => (
-          <div className="dg-cost-row" key={row.id}>
-            <label>
-              Interruption {index + 1} start
-              <input
-                type="datetime-local"
-                step="1"
-                value={row.start}
-                onChange={(e) =>
-                  setRows((old) =>
-                    old.map((item) =>
-                      item.id === row.id
-                        ? { ...item, start: e.target.value }
-                        : item,
-                    ),
-                  )
-                }
-              />
-            </label>
-            <label>
-              Interruption {index + 1} end
-              <input
-                type="datetime-local"
-                step="1"
-                value={row.end}
-                onChange={(e) =>
-                  setRows((old) =>
-                    old.map((item) =>
-                      item.id === row.id
-                        ? { ...item, end: e.target.value }
-                        : item,
-                    ),
-                  )
-                }
-              />
-            </label>
-            <label>
-              Interruption {index + 1} status
-              <select
-                value={row.status}
-                onChange={(e) =>
-                  setRows((old) =>
-                    old.map((item) =>
-                      item.id === row.id
-                        ? {
-                            ...item,
-                            status: e.target.value as IntervalStatus,
-                          }
-                        : item,
-                    ),
-                  )
+      {readOnly && (
+        <p role="status" className="dg-cost-readonly">
+          Shared by {sharedBy || "another account"} · read-only. Only the owner
+          can edit or revoke sharing.
+        </p>
+      )}
+      <fieldset className="dg-cost-form" disabled={readOnly}>
+        <div className="dg-cost-grid">
+          <label>
+            Shift name
+            <input
+              value={label}
+              maxLength={80}
+              onChange={(e) => setLabel(e.target.value)}
+              placeholder="Line 2 · Shift A"
+            />
+          </label>
+          <label>
+            Shift start
+            <input
+              type="datetime-local"
+              step="1"
+              value={shiftStart}
+              onChange={(e) => setShiftStart(e.target.value)}
+            />
+          </label>
+          <label>
+            Shift end
+            <input
+              type="datetime-local"
+              step="1"
+              value={shiftEnd}
+              onChange={(e) => setShiftEnd(e.target.value)}
+            />
+          </label>
+        </div>
+        <fieldset>
+          <legend>Interruptions</legend>
+          {rows.length === 0 && (
+            <p>
+              No interruptions recorded. Add confirmed, suspected or dismissed
+              time.
+            </p>
+          )}
+          {rows.map((row, index) => (
+            <div className="dg-cost-row" key={row.id}>
+              <label>
+                Interruption {index + 1} start
+                <input
+                  type="datetime-local"
+                  step="1"
+                  value={row.start}
+                  onChange={(e) =>
+                    setRows((old) =>
+                      old.map((item) =>
+                        item.id === row.id
+                          ? { ...item, start: e.target.value }
+                          : item,
+                      ),
+                    )
+                  }
+                />
+              </label>
+              <label>
+                Interruption {index + 1} end
+                <input
+                  type="datetime-local"
+                  step="1"
+                  value={row.end}
+                  onChange={(e) =>
+                    setRows((old) =>
+                      old.map((item) =>
+                        item.id === row.id
+                          ? { ...item, end: e.target.value }
+                          : item,
+                      ),
+                    )
+                  }
+                />
+              </label>
+              <label>
+                Interruption {index + 1} status
+                <select
+                  value={row.status}
+                  onChange={(e) =>
+                    setRows((old) =>
+                      old.map((item) =>
+                        item.id === row.id
+                          ? {
+                              ...item,
+                              status: e.target.value as IntervalStatus,
+                            }
+                          : item,
+                      ),
+                    )
+                  }
+                >
+                  <option value="confirmed">Confirmed</option>
+                  <option value="suspected">Suspected</option>
+                  <option value="dismissed">Dismissed</option>
+                </select>
+              </label>
+              <label>
+                Interruption {index + 1} label
+                <input
+                  value={row.label}
+                  maxLength={120}
+                  onChange={(e) =>
+                    setRows((old) =>
+                      old.map((item) =>
+                        item.id === row.id
+                          ? { ...item, label: e.target.value }
+                          : item,
+                      ),
+                    )
+                  }
+                  placeholder="Filler jam"
+                />
+              </label>
+              <button
+                type="button"
+                aria-label={"Remove interruption " + (index + 1)}
+                onClick={() =>
+                  setRows((old) => old.filter((item) => item.id !== row.id))
                 }
               >
-                <option value="confirmed">Confirmed</option>
-                <option value="suspected">Suspected</option>
-                <option value="dismissed">Dismissed</option>
-              </select>
-            </label>
-            <label>
-              Interruption {index + 1} label
-              <input
-                value={row.label}
-                maxLength={120}
-                onChange={(e) =>
-                  setRows((old) =>
-                    old.map((item) =>
-                      item.id === row.id
-                        ? { ...item, label: e.target.value }
-                        : item,
-                    ),
-                  )
+                Remove
+              </button>
+            </div>
+          ))}
+          <button type="button" onClick={addRow}>
+            Add interruption
+          </button>
+        </fieldset>
+        <fieldset>
+          <legend>Planned breaks</legend>
+          {breaks.length === 0 && (
+            <p>No planned breaks. Add them to exclude planned downtime.</p>
+          )}
+          {breaks.map((row, index) => (
+            <div className="dg-cost-row" key={row.id}>
+              <label>
+                Planned break {index + 1} start
+                <input
+                  type="datetime-local"
+                  step="1"
+                  value={row.start}
+                  onChange={(e) =>
+                    setBreaks((old) =>
+                      old.map((item) =>
+                        item.id === row.id
+                          ? { ...item, start: e.target.value }
+                          : item,
+                      ),
+                    )
+                  }
+                />
+              </label>
+              <label>
+                Planned break {index + 1} end
+                <input
+                  type="datetime-local"
+                  step="1"
+                  value={row.end}
+                  onChange={(e) =>
+                    setBreaks((old) =>
+                      old.map((item) =>
+                        item.id === row.id
+                          ? { ...item, end: e.target.value }
+                          : item,
+                      ),
+                    )
+                  }
+                />
+              </label>
+              <button
+                type="button"
+                aria-label={"Remove break " + (index + 1)}
+                onClick={() =>
+                  setBreaks((old) => old.filter((item) => item.id !== row.id))
                 }
-                placeholder="Filler jam"
-              />
-            </label>
-            <button
-              type="button"
-              aria-label={"Remove interruption " + (index + 1)}
-              onClick={() =>
-                setRows((old) => old.filter((item) => item.id !== row.id))
-              }
+              >
+                Remove
+              </button>
+            </div>
+          ))}
+          <button type="button" onClick={addBreak}>
+            Add planned break
+          </button>
+        </fieldset>
+        <div className="dg-cost-grid">
+          <label>
+            Cost rate per minute
+            <input
+              inputMode="decimal"
+              value={rateText}
+              onChange={(e) => setRateText(e.target.value)}
+              placeholder="600 (leave blank if unknown)"
+            />
+          </label>
+          <label>
+            Currency
+            <select
+              value={currency}
+              onChange={(e) => setCurrency(e.target.value)}
             >
-              Remove
-            </button>
-          </div>
-        ))}
-        <button type="button" onClick={addRow}>
-          Add interruption
-        </button>
+              <option value="INR">INR (₹)</option>
+              <option value="USD">USD ($)</option>
+              <option value="EUR">EUR (€)</option>
+            </select>
+          </label>
+          <label>
+            Rate basis
+            <input
+              value={basis}
+              maxLength={300}
+              onChange={(e) => setBasis(e.target.value)}
+              placeholder="Site estimate supplied by supervisor"
+            />
+          </label>
+        </div>
       </fieldset>
-      <fieldset>
-        <legend>Planned breaks</legend>
-        {breaks.length === 0 && (
-          <p>No planned breaks. Add them to exclude planned downtime.</p>
-        )}
-        {breaks.map((row, index) => (
-          <div className="dg-cost-row" key={row.id}>
-            <label>
-              Planned break {index + 1} start
-              <input
-                type="datetime-local"
-                step="1"
-                value={row.start}
-                onChange={(e) =>
-                  setBreaks((old) =>
-                    old.map((item) =>
-                      item.id === row.id
-                        ? { ...item, start: e.target.value }
-                        : item,
-                    ),
-                  )
-                }
-              />
-            </label>
-            <label>
-              Planned break {index + 1} end
-              <input
-                type="datetime-local"
-                step="1"
-                value={row.end}
-                onChange={(e) =>
-                  setBreaks((old) =>
-                    old.map((item) =>
-                      item.id === row.id
-                        ? { ...item, end: e.target.value }
-                        : item,
-                    ),
-                  )
-                }
-              />
-            </label>
-            <button
-              type="button"
-              aria-label={"Remove break " + (index + 1)}
-              onClick={() =>
-                setBreaks((old) => old.filter((item) => item.id !== row.id))
-              }
-            >
-              Remove
-            </button>
-          </div>
-        ))}
-        <button type="button" onClick={addBreak}>
-          Add planned break
-        </button>
-      </fieldset>
-      <div className="dg-cost-grid">
-        <label>
-          Cost rate per minute
-          <input
-            inputMode="decimal"
-            value={rateText}
-            onChange={(e) => setRateText(e.target.value)}
-            placeholder="600 (leave blank if unknown)"
-          />
-        </label>
-        <label>
-          Currency
-          <select
-            value={currency}
-            onChange={(e) => setCurrency(e.target.value)}
-          >
-            <option value="INR">INR (₹)</option>
-            <option value="USD">USD ($)</option>
-            <option value="EUR">EUR (€)</option>
-          </select>
-        </label>
-        <label>
-          Rate basis
-          <input
-            value={basis}
-            maxLength={300}
-            onChange={(e) => setBasis(e.target.value)}
-            placeholder="Site estimate supplied by supervisor"
-          />
-        </label>
-      </div>
       <dl className="dg-cost-result">
         <div>
           <dt>Confirmed interval union</dt>
@@ -557,7 +685,7 @@ export default function CostPanel({
         <button
           type="button"
           onClick={save}
-          disabled={busy || errors.length > 0}
+          disabled={busy || errors.length > 0 || readOnly}
         >
           {busy ? "Saving…" : "Save shift record"}
         </button>
@@ -598,6 +726,91 @@ export default function CostPanel({
             </li>
           ))}
         </ul>
+      )}
+      <div className="dg-strip">
+        <strong>Shared with you</strong>
+        <span>Read-only records another account shared for handover.</span>
+      </div>
+      {sharedError ? (
+        <p role="alert">
+          {sharedError}{" "}
+          <button type="button" onClick={() => setRefreshShared((n) => n + 1)}>
+            Retry
+          </button>
+        </p>
+      ) : sharedRecords.length === 0 ? (
+        <p>No shift records shared with you.</p>
+      ) : (
+        <ul className="dg-cost-records">
+          {sharedRecords.slice(0, 5).map((record) => (
+            <li key={record.id}>
+              <span>
+                {record.label || "Unnamed shift"} · shared by{" "}
+                {record.shared_by || "owner"} · revision {record.revision} ·{" "}
+                {formatDuration(record.eligible_seconds)} ·{" "}
+                {record.estimated_cost_minor === null
+                  ? "cost unknown"
+                  : formatMinor(record.estimated_cost_minor, record.currency)}
+              </span>
+              <button type="button" onClick={() => open(record)}>
+                Open shared record
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="dg-strip">
+        <strong>Handover sharing</strong>
+        <span>Recipients can view and export, never edit or reshare.</span>
+      </div>
+      {readOnly ? (
+        <p>This is a read-only shared record. The owner controls sharing.</p>
+      ) : currentId === null ? (
+        <p>Save or open one of your shift records to share it.</p>
+      ) : (
+        <>
+          <div className="dg-cost-grid">
+            <label>
+              Share with account email
+              <input
+                type="email"
+                value={shareEmail}
+                onChange={(e) => setShareEmail(e.target.value)}
+                placeholder="reviewer@example.invalid"
+              />
+            </label>
+            <button
+              type="button"
+              onClick={shareRecord}
+              disabled={shareBusy || !shareEmail.trim()}
+            >
+              {shareBusy ? "Sharing…" : "Share record"}
+            </button>
+          </div>
+          {shares.length === 0 ? (
+            <p>Not shared with another account yet.</p>
+          ) : (
+            <ul className="dg-cost-records">
+              {shares.map((share) => (
+                <li key={share.recipient_uid}>
+                  <span>{share.email}</span>
+                  <button
+                    type="button"
+                    aria-label={"Revoke share for " + share.email}
+                    disabled={shareBusy}
+                    onClick={() =>
+                      revokeShare(share.recipient_uid, share.email)
+                    }
+                  >
+                    Revoke
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {shareMessage && <p role="status">{shareMessage}</p>}
+          {shareError && <p role="alert">{shareError}</p>}
+        </>
       )}
     </section>
   );

@@ -69,6 +69,12 @@ CREATE TABLE IF NOT EXISTS vt_shift_cost_revisions (
  revision integer not null, payload jsonb not null, created timestamptz not null default now(),
  unique(record_id, revision));
 CREATE INDEX IF NOT EXISTS vt_shift_cost_owner ON vt_shift_costs(uid, updated DESC);
+CREATE TABLE IF NOT EXISTS vt_shift_cost_shares (
+ id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+ record_id bigint not null references vt_shift_costs(id) on delete cascade,
+ recipient_uid bigint not null references vt_users(id) on delete cascade,
+ created timestamptz not null default now(), unique(record_id, recipient_uid));
+CREATE INDEX IF NOT EXISTS vt_shift_cost_share_recipient ON vt_shift_cost_shares(recipient_uid, record_id);
 """
 
 

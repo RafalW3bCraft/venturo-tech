@@ -715,7 +715,7 @@
       ],
       "remaining_risk": "Direct cost only; no opportunity-cost or ROI model. Browser automation sets second-precision datetime values through a native input event because Playwright fill rejects seconds.",
       "owner": "Venturo engineering",
-      "next_action": "Add a second-shift read-only handover view for saved shift records.",
+      "next_action": "Add UI automation for second-precision entry once Playwright supports seconds; otherwise complete.",
       "layers": {
         "required_behavior": "PASS",
         "browser_interactive": "PASS",
@@ -753,7 +753,7 @@
         "frontend/tests/product/assistant.spec.ts::Assistant controls the desk at 390"
       ],
       "status": "PASS",
-      "result": "Fresh Playwright report download reconciled; CSV/JSON/print test passed.",
+      "result": "Fresh Playwright report download reconciled; CSV/JSON/print test passed; scoped read-only handover sharing implemented and verified (see R-25).",
       "environment": "Debian Linux; Python 3.13.5 (.venv); Node 22.24.0; disposable PostgreSQL 17.12 at 127.0.0.1:55432; Playwright 1.55 Chromium 1259; kane-cli 0.10.20",
       "revision": "77beba37429fbcf2660f0cf3f3a247bda1b924b0",
       "evidence_refs": [
@@ -761,7 +761,7 @@
       ],
       "remaining_risk": "Saved shift records are listed only for their owner; cross-user handover still relies on exports or Meko memory.",
       "owner": "Venturo engineering",
-      "next_action": "Implement scoped handover sharing with server-side authorization.",
+      "next_action": "Local handover sharing complete; live Meko cross-shift recall remains blocked under R-12.",
       "layers": {
         "required_behavior": "PASS",
         "browser_interactive": "PASS",
@@ -1058,6 +1058,55 @@
         "api": "NOT RUN",
         "external_provider": "NOT RUN",
         "hardware": "NOT RUN"
+      }
+    },
+    {
+      "id": "R-25",
+      "kind": "requirement",
+      "user_role": "Supervisor / next-shift reviewer",
+      "job": "Share a saved shift record with one authorized account read-only and revoke access later.",
+      "observed_problem": "Saved shift records were visible only to their owner, so passing a record to the next shift relied on manual exports or Meko memory.",
+      "evidence": "New vt_shift_cost_shares table, share/list/revoke endpoints, owner-scoped validation and read-only shared view in the desk; integration and Playwright tests cover share, duplicate share, isolation, read-only enforcement and revocation.",
+      "priority": "P1",
+      "expected_outcome": "Owner shares by account email; recipient sees only records shared with them, cannot edit, reshare or read others; revocation removes access immediately; owner's record and revisions stay intact.",
+      "acceptance_checks": [
+        "Share only to existing enabled non-self account",
+        "Recipient read-only; owner-only shares list/revoke",
+        "Third account excluded",
+        "Revoke removes access and owner record stays",
+        "Browser reviewer opens read-only record and Save is disabled"
+      ],
+      "paths": [
+        "backend/api/costs.py",
+        "backend/api/workspace.py",
+        "frontend/src/inspection/CostPanel.tsx"
+      ],
+      "dependencies": [
+        "R-16"
+      ],
+      "test_ids": [
+        "tests/integration/test_costs.py::test_handover_share_is_scoped_read_only_and_revocable",
+        "frontend/tests/product/handover.spec.ts::Owner shares a shift record read-only and can revoke access"
+      ],
+      "status": "PASS",
+      "result": "Fresh: 137 Python tests passed (including new handover integration test); handover Playwright journey passed; full Playwright suite rerun.",
+      "environment": "Debian Linux; Python 3.13.5; Node 22.24.0; disposable PostgreSQL 17.12; Playwright 1.55; kane-cli 0.10.20",
+      "revision": "7a57793",
+      "evidence_refs": [
+        "docs/forge-2027/EVIDENCE.md",
+        "docs/forge-2027/USER_GUIDE.md"
+      ],
+      "remaining_risk": "Sharing is by account email within one deployment; no expiring links, notifications or external recipient support.",
+      "owner": "Venturo engineering",
+      "next_action": "Add optional expiry or read receipt only if pilot reviewers ask for it.",
+      "layers": {
+        "required_behavior": "PASS",
+        "browser_interactive": "PASS",
+        "playwright": "PASS",
+        "kane": "NOT RUN",
+        "api": "PASS",
+        "external_provider": "N/A",
+        "hardware": "N/A"
       }
     }
   ],

@@ -160,3 +160,93 @@ def test_revision_history_is_recorded(clients):
     assert [row["revision"] for row in rows] == [1, 2]
     assert rows[0]["payload"]["rate_minor"] == 60000
     assert rows[1]["payload"]["rate_minor"] == 0
+
+
+def test_handover_share_is_scoped_read_only_and_revocable(clients):
+    a, b = clients
+    c = TestClient(app, base_url=origin, headers={"origin": origin})
+    assert a.post("/api/work/register", json=creds).is_success
+    assert b.post("/api/work/register", json=other).is_success
+    assert c.post(
+        "/api/work/register",
+        json={
+            "email": "third-costs@example.invalid",
+            "password": "test only and long enough",
+        },
+    ).is_success
+    data = shift()
+    saved = a.post("/api/work/costs/shifts", json=data).json()
+    rid = saved["id"]
+    assert saved["read_only"] is False
+    # Before sharing, another account cannot read the record.
+    assert b.get("/api/work/costs/shifts/" + str(rid)).status_code == 404
+    assert b.get("/api/work/costs/shifts/shared").json() == []
+    # Owner validation.
+    assert (
+        a.post(
+            "/api/work/costs/shifts/" + str(rid) + "/share",
+            json={"email": "missing@example.invalid"},
+        ).status_code
+        == 404
+    )
+    assert (
+        a.post(
+            "/api/work/costs/shifts/" + str(rid) + "/share",
+            json={"email": creds["email"]},
+        ).status_code
+        == 422
+    )
+    # Share with b; b can read and export data but not list shares or revoke.
+    shared = a.post(
+        "/api/work/costs/shifts/" + str(rid) + "/share",
+        json={"email": other["email"]},
+    )
+    assert shared.status_code == 200
+    assert shared.json()["email"] == other["email"]
+    # Duplicate share is idempotent.
+    assert (
+        a.post(
+            "/api/work/costs/shifts/" + str(rid) + "/share",
+            json={"email": other["email"]},
+        ).status_code
+        == 200
+    )
+    seen = b.get("/api/work/costs/shifts/" + str(rid))
+    assert seen.status_code == 200
+    body = seen.json()
+    assert body["read_only"] is True
+    assert body["shared_by"] == creds["email"]
+    assert body["eligible_seconds"] == 50
+    assert body["estimated_cost_minor"] == 50000
+    listed = b.get("/api/work/costs/shifts/shared").json()
+    assert len(listed) == 1 and listed[0]["id"] == rid
+    assert b.get("/api/work/costs/shifts").json() == []
+    assert b.get("/api/work/costs/shifts/" + str(rid) + "/shares").status_code == 404
+    assert (
+        b.post(
+            "/api/work/costs/shifts/" + str(rid) + "/shares/1/remove",
+            json={},
+        ).status_code
+        == 404
+    )
+    # Third account remains excluded.
+    assert c.get("/api/work/costs/shifts/" + str(rid)).status_code == 404
+    assert c.get("/api/work/costs/shifts/shared").json() == []
+    # Owner sees the recipient; recipient cannot modify owner's record.
+    shares = a.get("/api/work/costs/shifts/" + str(rid) + "/shares").json()
+    assert [row["email"] for row in shares] == [other["email"]]
+    recipient_id = shares[0]["recipient_uid"]
+    # A recipient saving the same shift key creates their own separate record.
+    b_saved = b.post("/api/work/costs/shifts", json=data).json()
+    assert b_saved["id"] != rid
+    assert a.get("/api/work/costs/shifts/" + str(rid)).json()["revision"] == 1
+    # Revoke removes access for b and leaves the owner's record intact.
+    revoked = a.post(
+        "/api/work/costs/shifts/" + str(rid) + "/shares/" + str(recipient_id) + "/remove",
+        json={},
+    )
+    assert revoked.status_code == 200
+    assert b.get("/api/work/costs/shifts/" + str(rid)).status_code == 404
+    assert b.get("/api/work/costs/shifts/shared").json() == []
+    assert a.get("/api/work/costs/shifts/" + str(rid)).status_code == 200
+    c.close()

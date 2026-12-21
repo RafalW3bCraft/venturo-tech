@@ -611,3 +611,18 @@ body:has(.desk) {
   align-items: center;
   flex-wrap: wrap;
 }
+.dg-cost-form {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+  display: grid;
+  gap: 16px;
+}
+.dg-cost-readonly {
+  padding: 10px 12px;
+  border: 1px solid #849391;
+  border-radius: 8px;
+  background: #eef3f2;
+  font-weight: 500;
+}

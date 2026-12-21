@@ -60,6 +60,19 @@ kane-cli run --headless "<signed-out objective>" --agent
 | Overview empty state | `f5a712a8-e371-4a92-8970-559884167c7f` | PASS (`run_end`, 179.6s) |
 | Assistant no-source guard | `73f4f606-38ad-45cd-99d8-e491256923e5` | First run failed (objective design); later rerun PASSED after Kane verification recovered (`run_end`, 117.1s) |
 
+## Handover sharing evidence
+
+- `tests/integration/test_costs.py::test_handover_share_is_scoped_read_only_and_revocable`:
+  owner-only share/list/revoke, duplicate share idempotent, self/unknown
+  account rejected, recipient read-only response with owner provenance, third
+  account excluded, recipient cannot modify owner revision, revoke removes
+  access.
+- `frontend/tests/product/handover.spec.ts`: owner saves and shares by email
+  in Chromium; second context reviewer opens the read-only record, sees
+  disabled fields and Save, verifies ₹300.00 for 30 eligible seconds; owner
+  revokes and reviewer loses access after reload.
+- Fresh suites: 137 Python tests, 52 Vitest, 16 Playwright product tests.
+
 ## ECC audit
 
 See [AUDIT.md](AUDIT.md). Two HIGH findings fixed (unstable callback,

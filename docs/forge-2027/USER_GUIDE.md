@@ -44,5 +44,12 @@
    confirmed interruption/cost section. The print view includes the same impact
    record. Saved shift records can be reopened from the list under the form.
 
-Only your own saved records are listed and readable. The cost is an estimated
-direct cost from your inputs; opportunity cost and savings are not calculated.
+Only your own saved records are listed in **Saved shift records**. To pass a
+record to the next shift, open it, enter the reviewer's account email under
+**Handover sharing** and choose **Share record**. The reviewer sees it under
+**Shared with you**, opens it read-only and can export the report, but cannot
+edit, reshare or read other accounts' records. Choose **Revoke** to remove
+their access immediately.
+
+The cost is an estimated direct cost from your inputs; opportunity cost and
+savings are not calculated.

@@ -16,7 +16,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from .workspace import database, session, throttle
+from .workspace import Form, database, session, throttle
 
 router = APIRouter(prefix="/api/work/costs")
 MAX_SPAN_SECONDS = 48 * 3600
@@ -229,7 +229,7 @@ def digest(payload: dict) -> str:
     return hashlib.sha256(canonical(payload).encode()).hexdigest()
 
 
-def load(row: dict) -> dict:
+def load(row: dict, shared_by: str | None = None) -> dict:
     payload = row["payload"]
     if isinstance(payload, str):
         payload = json.loads(payload)
@@ -241,8 +241,11 @@ def load(row: dict) -> dict:
             "label": row["label"],
             "revision": row["revision"],
             "saved_at": row["updated"],
+            "read_only": shared_by is not None,
         }
     )
+    if shared_by is not None:
+        result["shared_by"] = shared_by
     return result
 
 
@@ -317,12 +320,108 @@ def list_shifts(u: Annotated[dict, Depends(session)]):
     return [load(row) for row in rows]
 
 
+class ShareRequest(Form):
+    email: str = Field(max_length=254)
+
+    @field_validator("email")
+    @classmethod
+    def valid_email(cls, value: str) -> str:
+        import re
+
+        value = value.strip().lower()
+        if (
+            not re.fullmatch(r"[a-z0-9_.+%-]{1,64}@[a-z0-9-]+(?:\.[a-z0-9-]+)+", value)
+            or ".." in value
+        ):
+            raise ValueError("Enter a valid account email.")
+        return value
+
+
+def owned(db, rid: int, uid: int):
+    return db.execute(
+        "select id from vt_shift_costs where id=%s and uid=%s", (rid, uid)
+    ).fetchone()
+
+
+@router.get("/shifts/shared")
+def list_shared_shifts(u: Annotated[dict, Depends(session)]):
+    with database() as db:
+        rows = db.execute(
+            """select c.*, o.email as owner_email from vt_shift_cost_shares s
+            join vt_shift_costs c on c.id=s.record_id
+            join vt_users o on o.id=c.uid
+            where s.recipient_uid=%s order by c.updated desc, c.id desc limit 50""",
+            (u["id"],),
+        ).fetchall()
+    return [load(row, shared_by=row["owner_email"]) for row in rows]
+
+
 @router.get("/shifts/{rid}")
 def get_shift(rid: int, u: Annotated[dict, Depends(session)]):
     with database() as db:
         row = db.execute(
             "select * from vt_shift_costs where id=%s and uid=%s", (rid, u["id"])
         ).fetchone()
-    if not row:
+        if row:
+            return load(row)
+        shared = db.execute(
+            """select c.*, o.email as owner_email from vt_shift_cost_shares s
+            join vt_shift_costs c on c.id=s.record_id
+            join vt_users o on o.id=c.uid
+            where s.record_id=%s and s.recipient_uid=%s""",
+            (rid, u["id"]),
+        ).fetchone()
+    if not shared:
         raise HTTPException(404, "Shift record unavailable.")
-    return load(row)
+    return load(shared, shared_by=shared["owner_email"])
+
+
+@router.post("/shifts/{rid}/share")
+def share_shift(rid: int, data: ShareRequest, u: Annotated[dict, Depends(session)]):
+    throttle(("cost-share", u["id"]), 60)
+    with database() as db:
+        if not owned(db, rid, u["id"]):
+            raise HTTPException(404, "Shift record unavailable.")
+        recipient = db.execute(
+            "select id,email,enabled from vt_users where email=%s", (data.email,)
+        ).fetchone()
+        if not recipient:
+            raise HTTPException(404, "No account uses that email.")
+        if recipient["id"] == u["id"]:
+            raise HTTPException(422, "You already own this record.")
+        if not recipient["enabled"]:
+            raise HTTPException(409, "That account is suspended.")
+        db.execute(
+            """insert into vt_shift_cost_shares(record_id,recipient_uid) values(%s,%s)
+            on conflict(record_id,recipient_uid) do nothing""",
+            (rid, recipient["id"]),
+        )
+    return {"ok": True, "email": recipient["email"]}
+
+
+@router.get("/shifts/{rid}/shares")
+def list_shares(rid: int, u: Annotated[dict, Depends(session)]):
+    with database() as db:
+        if not owned(db, rid, u["id"]):
+            raise HTTPException(404, "Shift record unavailable.")
+        return db.execute(
+            """select s.recipient_uid, r.email, s.created from vt_shift_cost_shares s
+            join vt_users r on r.id=s.recipient_uid
+            where s.record_id=%s order by s.created, s.recipient_uid""",
+            (rid,),
+        ).fetchall()
+
+
+@router.post("/shifts/{rid}/shares/{recipient}/remove")
+def revoke_share(
+    rid: int, recipient: int, u: Annotated[dict, Depends(session)]
+):
+    throttle(("cost-share", u["id"]), 60)
+    with database() as db:
+        if not owned(db, rid, u["id"]):
+            raise HTTPException(404, "Shift record unavailable.")
+        db.execute(
+            "delete from vt_shift_cost_shares where record_id=%s and recipient_uid=%s",
+            (rid, recipient),
+        )
+    return {"ok": True}
