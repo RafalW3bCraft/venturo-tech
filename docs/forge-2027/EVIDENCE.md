@@ -71,6 +71,14 @@ intentional). Fix: the fixture now uses 12 s of normal movement plus 12 s of a
 repeated frame (`loop=144:start=144`, 24 s clip). The affected test passed
 after the fix and the full suite was rerun.
 
+## Presets and interval-scoring browser evidence
+
+- `frontend/tests/product/validation.spec.ts`: source preset save, reload
+  persistence, apply (centre region) and delete with confirmation; malformed
+  interval CSV rejected; live playback scored against `1,3,normal` and
+  `3,6,event` with Scored/Precision/Recall/False-alarm-rate shown and the full
+  validation file downloaded and inspected.
+
 ## Isolated HTTPS HLS gateway evidence
 
 `frontend/tests/product/gateway.spec.ts` generates a disposable VP9 fMP4 HLS
@@ -111,7 +119,7 @@ separate from the physical camera gate.
   in Chromium; second context reviewer opens the read-only record, sees
   disabled fields and Save, verifies ₹300.00 for 30 eligible seconds; owner
   revokes and reviewer loses access after reload.
-- Fresh suites: 137 Python tests, 52 Vitest, 22 Playwright product tests (including emulated camera and isolated HLS gateway journeys).
+- Fresh suites: 137 Python tests, 52 Vitest, 24 Playwright product tests (including emulated camera, isolated HLS gateway, presets and interval-scoring journeys).
 
 ## ECC audit
 

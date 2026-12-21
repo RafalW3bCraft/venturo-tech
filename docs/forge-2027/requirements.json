@@ -126,10 +126,11 @@
       "dependencies": [],
       "test_ids": [
         "frontend/tests/product/workflows.spec.ts::Overview recovers after failure and never invents history",
-        "tests/integration/test_workspace.py::test_hosted_session_and_history_exclude_old_samples"
+        "tests/integration/test_workspace.py::test_hosted_session_and_history_exclude_old_samples",
+        "frontend/tests/product/validation.spec.ts::Source presets save, reopen, apply and delete in the browser"
       ],
       "status": "PASS",
-      "result": "Fresh Playwright and integration tests passed; Kane overview objective passed (run_end passed, session f5a712a8) confirming empty observations and source navigation without creating a record.",
+      "result": "Fresh Playwright and integration tests passed; Kane overview objective passed (session f5a712a8); browser preset journey covers save, reload persistence, apply and delete.",
       "environment": "Debian Linux; Python 3.13.5 (.venv); Node 22.24.0; disposable PostgreSQL 17.12 at 127.0.0.1:55432; Playwright 1.55 Chromium 1259; kane-cli 0.10.20",
       "revision": "77beba37429fbcf2660f0cf3f3a247bda1b924b0",
       "evidence_refs": [
@@ -307,10 +308,11 @@
       "test_ids": [
         "frontend/tests/product/assistant.spec.ts::Assistant controls the desk at 390",
         "frontend/src/inspection/session.test.ts::never treats an inquiry or a negative instruction as permission",
-        "frontend/tests/product/desk-features.spec.ts::Recording review, replay, calibration and saved observation"
+        "frontend/tests/product/desk-features.spec.ts::Recording review, replay, calibration and saved observation",
+        "frontend/tests/product/validation.spec.ts::Source presets save, reopen, apply and delete in the browser"
       ],
       "status": "PASS",
-      "result": "Fresh Playwright covers auto-calibration threshold proposal from recent normal readings and threshold confirm/cancel in the assistant tests.",
+      "result": "Fresh Playwright covers auto-calibration threshold proposal, assistant threshold confirm/cancel and source presets (save, reload, apply, delete).",
       "environment": "Debian Linux; Python 3.13.5 (.venv); Node 22.24.0; disposable PostgreSQL 17.12 at 127.0.0.1:55432; Playwright 1.55 Chromium 1259; kane-cli 0.10.20",
       "revision": "77beba37429fbcf2660f0cf3f3a247bda1b924b0",
       "evidence_refs": [
@@ -1125,6 +1127,51 @@
         "playwright": "PASS",
         "kane": "NOT RUN",
         "api": "PASS",
+        "external_provider": "N/A",
+        "hardware": "N/A"
+      }
+    },
+    {
+      "id": "R-26",
+      "kind": "requirement",
+      "user_role": "Independent reviewer",
+      "job": "Score sustained screening signals against independently labeled intervals and download the validation record.",
+      "observed_problem": "Gate 10 requires interval scoring and downloadable reports in the real browser, not only unit tests.",
+      "evidence": "validation.spec.ts validates CSV rejection, scores two intervals from live playback, shows Scored/Precision/Recall/False alarm rate and downloads the full validation file.",
+      "priority": "P1",
+      "expected_outcome": "Invalid labels rejected with a clear message; scored intervals show hits/misses/clear/unscored; N/A when denominators are missing; download contains the scored rows.",
+      "acceptance_checks": [
+        "Malformed CSV rejected",
+        "Scored intervals reflect sampled playback",
+        "Downloaded validation file lists intervals"
+      ],
+      "paths": [
+        "frontend/src/inspection/FieldCheck.tsx",
+        "frontend/src/inspection/validation.ts"
+      ],
+      "dependencies": [
+        "R-04"
+      ],
+      "test_ids": [
+        "frontend/src/inspection/validation.test.ts::scores sustained signals before cooldown and excludes uncovered intervals",
+        "frontend/tests/product/validation.spec.ts::Interval scoring validates labels, scores playback and downloads"
+      ],
+      "status": "PASS",
+      "result": "Fresh Playwright scored 1\u20133 s normal (clear) and 3\u20136 s event (miss) from live playback, rejected malformed CSV and downloaded the full validation file; 52 Vitest passed.",
+      "environment": "Debian Linux; Python 3.13.5; Node 22.24.0; disposable PostgreSQL 17.12; Playwright 1.55; kane-cli 0.10.20",
+      "revision": "69d0398",
+      "evidence_refs": [
+        "docs/forge-2027/EVIDENCE.md"
+      ],
+      "remaining_risk": "Scoring measures agreement with supplied labels only; no plant ground-truth accuracy claim.",
+      "owner": "Venturo engineering",
+      "next_action": "Use the downloadable validation on approved labeled plant footage in the pilot.",
+      "layers": {
+        "required_behavior": "PASS",
+        "browser_interactive": "NOT RUN",
+        "playwright": "PASS",
+        "kane": "NOT RUN",
+        "api": "N/A",
         "external_provider": "N/A",
         "hardware": "N/A"
       }

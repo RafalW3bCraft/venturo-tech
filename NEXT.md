@@ -34,6 +34,13 @@ docker build -t venturo-forge-2027:local .   # succeeded; container smoke passed
   external (Render migration, physical camera/HLS, email/speaker, live
   identities, labeled footage, security review) or deferred (Hindi/Tamil).
 
+## Loop iteration · presets and interval scoring browser journeys
+
+- Added `validation.spec.ts` (2 tests): presets save/reload/apply/delete and
+  interval scoring with CSV validation plus downloadable validation file.
+- Suite total is 24 product browser tests. R-26 added as PASS; coverage
+  18/24 applicable requirements.
+
 ## Loop iteration · isolated HTTPS HLS gateway
 
 - Added `gateway.spec.ts` with an isolated local HTTPS HLS gateway (VP9 fMP4,
@@ -64,7 +71,7 @@ docker build -t venturo-forge-2027:local .   # succeeded; container smoke passed
 - Playwright webServer now sets a test-only administrator identity
   (`owner@example.invalid` / fixed test password) for Access management tests;
   no production credentials are involved.
-- Full browser suite now 22 tests (19 coverage expansion, 20 keyboard-only, 21 emulated camera, 22 isolated HLS gateway).
+- Full browser suite now 24 tests (19 coverage expansion, 20 keyboard-only, 21 emulated camera, 22 isolated HLS gateway, 23-24 presets and interval scoring).
 
 ## Unresolved failures / blockers
 
