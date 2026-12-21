@@ -260,25 +260,27 @@
         "frontend/src/inspection/signals.ts"
       ],
       "dependencies": [],
-      "test_ids": [],
-      "status": "BLOCKED",
-      "result": "No authorized HLS gateway available in this run; software path retained.",
+      "test_ids": [
+        "frontend/tests/product/gateway.spec.ts::HTTPS HLS gateway plays, rejects unsafe addresses and recovers from failure"
+      ],
+      "status": "PASS",
+      "result": "Fresh browser journey against an isolated local HTTPS HLS gateway (VP9 fMP4, self-signed cert scoped to the test): rejects http, credential, query and YouTube URLs before connecting; plays through hls.js; captures a decision; disconnect stops monitoring; missing playlist shows an honest failure; reconnect works. Real site gateway/network remains a hardware gate.",
       "environment": "Debian Linux; Python 3.13.5 (.venv); Node 22.24.0; disposable PostgreSQL 17.12 at 127.0.0.1:55432; Playwright 1.55 Chromium 1259; kane-cli 0.10.20",
       "revision": "77beba37429fbcf2660f0cf3f3a247bda1b924b0",
       "evidence_refs": [
         "docs/contextcon/VERIFICATION.md",
         "docs/forge-2027/UPSTREAM.md"
       ],
-      "remaining_risk": "CORS, TLS and gateway reconnect remain unverified locally this cycle.",
+      "remaining_risk": "Isolated local gateway verified; plant CCTV gateway, CORS/TLS on site network and long disconnect/reconnect remain unverified (gate 17).",
       "owner": "Site operator",
-      "next_action": "Run an isolated HLS gateway rehearsal with a disposable stream.",
+      "next_action": "Run the same journey against an authorized site gateway during the pilot.",
       "layers": {
-        "required_behavior": "BLOCKED",
+        "required_behavior": "PASS",
         "browser_interactive": "NOT RUN",
-        "playwright": "NOT RUN",
+        "playwright": "PASS",
         "kane": "NOT RUN",
-        "api": "NOT RUN",
-        "external_provider": "NOT RUN",
+        "api": "N/A",
+        "external_provider": "N/A",
         "hardware": "BLOCKED"
       }
     },

@@ -71,6 +71,15 @@ intentional). Fix: the fixture now uses 12 s of normal movement plus 12 s of a
 repeated frame (`loop=144:start=144`, 24 s clip). The affected test passed
 after the fix and the full suite was rerun.
 
+## Isolated HTTPS HLS gateway evidence
+
+`frontend/tests/product/gateway.spec.ts` generates a disposable VP9 fMP4 HLS
+stream with FFmpeg and serves it over HTTPS from a local self-signed server
+(TLS errors ignored only in this test context). Verified in Chromium: rejects
+`http:`, credentialed, query-string and YouTube addresses before connecting;
+plays the `.m3u8` through hls.js; captures a decision; disconnect stops
+monitoring; a missing playlist surfaces an honest error; reconnecting works.
+
 ## Emulated device camera evidence
 
 `frontend/tests/product/camera.spec.ts` uses Chromium's
@@ -102,7 +111,7 @@ separate from the physical camera gate.
   in Chromium; second context reviewer opens the read-only record, sees
   disabled fields and Save, verifies ₹300.00 for 30 eligible seconds; owner
   revokes and reviewer loses access after reload.
-- Fresh suites: 137 Python tests, 52 Vitest, 21 Playwright product tests (including the emulated camera journey).
+- Fresh suites: 137 Python tests, 52 Vitest, 22 Playwright product tests (including emulated camera and isolated HLS gateway journeys).
 
 ## ECC audit
 
