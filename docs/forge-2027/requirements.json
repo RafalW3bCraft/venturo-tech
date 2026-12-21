@@ -1,0 +1,1451 @@
+{
+  "updated": "2026-12-21T08:15:00Z",
+  "base_sha": "afea7105cf97b1f9c973da5e97389d8cd0df0f2b",
+  "candidate_sha": "77beba37429fbcf2660f0cf3f3a247bda1b924b0",
+  "product": "Venturo Tech supervised inspection, shift handover and confirmed interruption impact (FORGE 2027 Track 06)",
+  "statuses": [
+    "PASS",
+    "FAIL",
+    "BLOCKED",
+    "NOT RUN",
+    "DEFERRED"
+  ],
+  "requirements": [
+    {
+      "id": "R-01",
+      "kind": "requirement",
+      "user_role": "New operator / reviewer",
+      "job": "Reach the inspection desk from a protected deep link after signing in.",
+      "observed_problem": "Signed-out visitors could see or act on inspection routes; deep links lost their destination.",
+      "evidence": "Fresh Playwright workflows suite and Kane signed-out run on localhost:8127.",
+      "priority": "P0",
+      "expected_outcome": "Sign-in is offered, no inspection data is exposed, next destination and #assistant hash survive sign-in.",
+      "acceptance_checks": [
+        "Protected pages redirect to /account?next=...",
+        "No assistant or media controls mount signed out",
+        "Sign-in returns to the requested desk or source"
+      ],
+      "paths": [
+        "frontend/src/main.tsx",
+        "frontend/src/inspection/Account.tsx",
+        "backend/api/hosted.py"
+      ],
+      "dependencies": [],
+      "test_ids": [
+        "frontend/tests/product/workflows.spec.ts::Production navigation and accessibility 320",
+        "frontend/tests/product/workflows.spec.ts::A sign-in is required before assistant access and logout closes other tabs",
+        "tests/integration/test_workspace.py::test_signed_out_pages_require_an_account"
+      ],
+      "status": "PASS",
+      "result": "Playwright 15 passed (includes 4 viewport navigation checks); Kane run_end passed on http://127.0.0.1:8127/account?next=inspect.",
+      "environment": "Debian Linux; Python 3.13.5 (.venv); Node 22.24.0; disposable PostgreSQL 17.12 at 127.0.0.1:55432; Playwright 1.55 Chromium 1259; kane-cli 0.10.20",
+      "revision": "77beba37429fbcf2660f0cf3f3a247bda1b924b0",
+      "evidence_refs": [
+        "docs/forge-2027/kane/signed-out.md",
+        "docs/forge-2027/EVIDENCE.md"
+      ],
+      "remaining_risk": "Live accounts and live mobile browser remain unverified.",
+      "owner": "Venturo engineering",
+      "next_action": "None locally; authorize live identities for gate 16.",
+      "layers": {
+        "required_behavior": "PASS",
+        "browser_interactive": "PASS",
+        "playwright": "PASS",
+        "kane": "PASS",
+        "api": "PASS",
+        "external_provider": "NOT RUN",
+        "hardware": "NOT RUN"
+      }
+    },
+    {
+      "id": "R-02",
+      "kind": "requirement",
+      "user_role": "Operator",
+      "job": "Manage own sessions, password and sign-out safely on a shared workstation.",
+      "observed_problem": "Sessions could outlive revocation or survive in another tab.",
+      "evidence": "tests/integration/test_workspace.py session and password tests; Playwright cross-tab logout test.",
+      "priority": "P0",
+      "expected_outcome": "Ending other sessions or signing out removes access in other tabs and browsers.",
+      "acceptance_checks": [
+        "End-others revokes second session",
+        "Password rotation invalidates old sessions",
+        "Logout closes other desk tabs"
+      ],
+      "paths": [
+        "backend/api/workspace.py",
+        "frontend/src/inspection/Account.tsx",
+        "frontend/src/inspection/work.ts"
+      ],
+      "dependencies": [],
+      "test_ids": [
+        "tests/integration/test_workspace.py::test_sessions_and_redaction",
+        "tests/integration/test_workspace.py::test_password_rotation_and_identity_guard",
+        "frontend/tests/product/workflows.spec.ts::A sign-in is required before assistant access and logout closes other tabs"
+      ],
+      "status": "PASS",
+      "result": "Fresh Python integration 136 passed and Playwright 15 passed.",
+      "environment": "Debian Linux; Python 3.13.5 (.venv); Node 22.24.0; disposable PostgreSQL 17.12 at 127.0.0.1:55432; Playwright 1.55 Chromium 1259; kane-cli 0.10.20",
+      "revision": "77beba37429fbcf2660f0cf3f3a247bda1b924b0",
+      "evidence_refs": [
+        "docs/forge-2027/EVIDENCE.md"
+      ],
+      "remaining_risk": "No MFA or recovery flow (production gate 21).",
+      "owner": "Venturo engineering",
+      "next_action": "Add MFA/recovery before industrial deployment.",
+      "layers": {
+        "required_behavior": "PASS",
+        "browser_interactive": "PASS",
+        "playwright": "PASS",
+        "kane": "NOT RUN",
+        "api": "PASS",
+        "external_provider": "NOT RUN",
+        "hardware": "NOT RUN"
+      }
+    },
+    {
+      "id": "R-03",
+      "kind": "requirement",
+      "user_role": "Operator",
+      "job": "See only own saved observations and a clear empty state.",
+      "observed_problem": "Legacy sample data could appear in a personal overview and cross-account reads were possible.",
+      "evidence": "Overview browser failure/empty-state test; PostgreSQL isolation tests.",
+      "priority": "P0",
+      "expected_outcome": "Empty history explains how to save an observation; another account's history is invisible.",
+      "acceptance_checks": [
+        "Empty state names Save observation",
+        "Failure offers Retry",
+        "Queries filter by uid and exclude legacy samples"
+      ],
+      "paths": [
+        "frontend/src/inspection/Overview.tsx",
+        "backend/api/support.py",
+        "backend/api/workspace.py"
+      ],
+      "dependencies": [],
+      "test_ids": [
+        "frontend/tests/product/workflows.spec.ts::Overview recovers after failure and never invents history",
+        "tests/integration/test_workspace.py::test_hosted_session_and_history_exclude_old_samples"
+      ],
+      "status": "PASS",
+      "result": "Fresh Playwright and integration tests passed.",
+      "environment": "Debian Linux; Python 3.13.5 (.venv); Node 22.24.0; disposable PostgreSQL 17.12 at 127.0.0.1:55432; Playwright 1.55 Chromium 1259; kane-cli 0.10.20",
+      "revision": "77beba37429fbcf2660f0cf3f3a247bda1b924b0",
+      "evidence_refs": [
+        "docs/forge-2027/EVIDENCE.md"
+      ],
+      "remaining_risk": "History is capped at 100 rows per account.",
+      "owner": "Venturo engineering",
+      "next_action": "None for pilot.",
+      "layers": {
+        "required_behavior": "PASS",
+        "browser_interactive": "PASS",
+        "playwright": "PASS",
+        "kane": "NOT RUN",
+        "api": "PASS",
+        "external_provider": "NOT RUN",
+        "hardware": "NOT RUN"
+      }
+    },
+    {
+      "id": "R-04",
+      "kind": "requirement",
+      "user_role": "Operator",
+      "job": "Open an authorized recording, capture decisions and export evidence.",
+      "observed_problem": "Local recordings must stay local and decisions must reference media time.",
+      "evidence": "Playwright uploads capping.webm, captures a decision and exports the report; verify_inspection.py exists for deeper replay checks.",
+      "priority": "P0",
+      "expected_outcome": "Supported local video plays, capture records media time, report downloads with UTC capture time and review state.",
+      "acceptance_checks": [
+        "Invalid file types rejected",
+        "Capture uses media time and sample count",
+        "Report includes decision evidence and impact summary"
+      ],
+      "paths": [
+        "frontend/src/inspection/Desk.tsx",
+        "frontend/src/inspection/signals.ts",
+        "frontend/src/inspection/session.ts"
+      ],
+      "dependencies": [
+        "R-16"
+      ],
+      "test_ids": [
+        "frontend/tests/product/impact.spec.ts::Confirmed interruption cost agrees across UI, API, database and report",
+        "frontend/tests/product/workflows.spec.ts::Overview recovers after failure and never invents history"
+      ],
+      "status": "PASS",
+      "result": "Fresh Playwright upload, capture and downloaded report reconciliation passed.",
+      "environment": "Debian Linux; Python 3.13.5 (.venv); Node 22.24.0; disposable PostgreSQL 17.12 at 127.0.0.1:55432; Playwright 1.55 Chromium 1259; kane-cli 0.10.20",
+      "revision": "77beba37429fbcf2660f0cf3f3a247bda1b924b0",
+      "evidence_refs": [
+        "docs/forge-2027/EVIDENCE.md"
+      ],
+      "remaining_risk": "Deep replay and unsupported codec matrix not re-run this cycle; verify_inspection.py retained for rerun.",
+      "owner": "Venturo engineering",
+      "next_action": "Run verify_inspection.py before live pilot.",
+      "layers": {
+        "required_behavior": "PASS",
+        "browser_interactive": "PASS",
+        "playwright": "PASS",
+        "kane": "NOT RUN",
+        "api": "PASS",
+        "external_provider": "NOT RUN",
+        "hardware": "NOT RUN"
+      }
+    },
+    {
+      "id": "R-05",
+      "kind": "requirement",
+      "user_role": "Operator",
+      "job": "Connect a device camera with clear permission and disconnect recovery.",
+      "observed_problem": "Permission denial, busy device and unplug must not produce false downtime or keep tracks alive.",
+      "evidence": "Controlled Chromium checks documented in prior cycle; fresh run uses software-only paths.",
+      "priority": "P1",
+      "expected_outcome": "Denied/unavailable devices show recovery guidance; disconnect stops sampling and releases tracks.",
+      "acceptance_checks": [
+        "Stop releases media tracks",
+        "Stalled feed times out",
+        "No downtime claim from missing frames"
+      ],
+      "paths": [
+        "frontend/src/inspection/Desk.tsx",
+        "frontend/src/inspection/signals.ts"
+      ],
+      "dependencies": [],
+      "test_ids": [
+        "frontend/tests/product/workflows.spec.ts::Production navigation and accessibility 320"
+      ],
+      "status": "BLOCKED",
+      "result": "Software paths exist; fresh physical device and camera permission test not run this cycle. Historical software evidence is not treated as fresh.",
+      "environment": "Debian Linux; Python 3.13.5 (.venv); Node 22.24.0; disposable PostgreSQL 17.12 at 127.0.0.1:55432; Playwright 1.55 Chromium 1259; kane-cli 0.10.20",
+      "revision": "77beba37429fbcf2660f0cf3f3a247bda1b924b0",
+      "evidence_refs": [
+        "docs/contextcon/VERIFICATION.md"
+      ],
+      "remaining_risk": "Physical camera behaviour is unverified (gate 17).",
+      "owner": "Site operator",
+      "next_action": "Test with a site USB/IP camera and record permission/unplug results.",
+      "layers": {
+        "required_behavior": "BLOCKED",
+        "browser_interactive": "NOT RUN",
+        "playwright": "NOT RUN",
+        "kane": "NOT RUN",
+        "api": "NOT RUN",
+        "external_provider": "NOT RUN",
+        "hardware": "BLOCKED"
+      }
+    },
+    {
+      "id": "R-06",
+      "kind": "requirement",
+      "user_role": "Operator",
+      "job": "Use an authorized HTTPS HLS gateway without credential leakage.",
+      "observed_problem": "Unsafe addresses, playback failures and repeated source switches must not monitor stale media.",
+      "evidence": "hls.js integrated; prior controlled HLS checks exist; fresh browser suite does not exercise an HLS server.",
+      "priority": "P1",
+      "expected_outcome": "Unsafe URLs rejected, playback errors explain recovery, old sources are destroyed on switch.",
+      "acceptance_checks": [
+        "Credential/query URLs rejected",
+        "HLS fatal errors stop monitoring",
+        "Repeated switches release hls.js instances"
+      ],
+      "paths": [
+        "frontend/src/inspection/Desk.tsx",
+        "frontend/src/inspection/signals.ts"
+      ],
+      "dependencies": [],
+      "test_ids": [],
+      "status": "BLOCKED",
+      "result": "No authorized HLS gateway available in this run; software path retained.",
+      "environment": "Debian Linux; Python 3.13.5 (.venv); Node 22.24.0; disposable PostgreSQL 17.12 at 127.0.0.1:55432; Playwright 1.55 Chromium 1259; kane-cli 0.10.20",
+      "revision": "77beba37429fbcf2660f0cf3f3a247bda1b924b0",
+      "evidence_refs": [
+        "docs/contextcon/VERIFICATION.md",
+        "docs/forge-2027/UPSTREAM.md"
+      ],
+      "remaining_risk": "CORS, TLS and gateway reconnect remain unverified locally this cycle.",
+      "owner": "Site operator",
+      "next_action": "Run an isolated HLS gateway rehearsal with a disposable stream.",
+      "layers": {
+        "required_behavior": "BLOCKED",
+        "browser_interactive": "NOT RUN",
+        "playwright": "NOT RUN",
+        "kane": "NOT RUN",
+        "api": "NOT RUN",
+        "external_provider": "NOT RUN",
+        "hardware": "BLOCKED"
+      }
+    },
+    {
+      "id": "R-07",
+      "kind": "requirement",
+      "user_role": "Operator",
+      "job": "Choose region and threshold, calibrate on normal motion and see calibration guidance.",
+      "observed_problem": "Calibration must require recent normal playback and reject invalid settings.",
+      "evidence": "assistant.spec.ts confirms threshold proposal and cancel; verify_workspace.py retained for calibration flow.",
+      "priority": "P0",
+      "expected_outcome": "Threshold and zone apply to sampling; reset rules visible; invalid values rejected.",
+      "acceptance_checks": [
+        "Threshold change requires confirmation in assistant",
+        "Cancel leaves setting unchanged",
+        "Zone and threshold persist in report"
+      ],
+      "paths": [
+        "frontend/src/inspection/Monitor.tsx",
+        "frontend/src/inspection/agent.ts",
+        "frontend/src/inspection/signals.ts"
+      ],
+      "dependencies": [],
+      "test_ids": [
+        "frontend/tests/product/assistant.spec.ts::Assistant controls the desk at 390",
+        "frontend/src/inspection/session.test.ts::never treats an inquiry or a negative instruction as permission"
+      ],
+      "status": "PASS",
+      "result": "Fresh Playwright assistant tests passed at 390 and 1363 px; vitest 52 passed.",
+      "environment": "Debian Linux; Python 3.13.5 (.venv); Node 22.24.0; disposable PostgreSQL 17.12 at 127.0.0.1:55432; Playwright 1.55 Chromium 1259; kane-cli 0.10.20",
+      "revision": "77beba37429fbcf2660f0cf3f3a247bda1b924b0",
+      "evidence_refs": [
+        "docs/forge-2027/EVIDENCE.md"
+      ],
+      "remaining_risk": "Calibration quality on real plant lighting is unverified (gate 18).",
+      "owner": "Site operator",
+      "next_action": "Calibrate with authorized plant footage.",
+      "layers": {
+        "required_behavior": "PASS",
+        "browser_interactive": "PASS",
+        "playwright": "PASS",
+        "kane": "NOT RUN",
+        "api": "PASS",
+        "external_provider": "NOT RUN",
+        "hardware": "NOT RUN"
+      }
+    },
+    {
+      "id": "R-08",
+      "kind": "requirement",
+      "user_role": "Operator",
+      "job": "Distinguish normal motion, low motion, visibility loss and stale frames without double-counting.",
+      "observed_problem": "A motion change is an observation, not proof of a production stoppage.",
+      "evidence": "signals.test.ts, session.test.ts and assistant low-motion watch browser test.",
+      "priority": "P0",
+      "expected_outcome": "Sustained rules require consecutive samples; gaps and seeks break intervals; unavailable evidence is distinct.",
+      "acceptance_checks": [
+        "Three consecutive flags required for sustained state",
+        "Seek backwards invalidates run",
+        "Stalled live stream times out"
+      ],
+      "paths": [
+        "frontend/src/inspection/signals.ts",
+        "frontend/src/inspection/session.ts",
+        "frontend/src/inspection/agent.ts"
+      ],
+      "dependencies": [],
+      "test_ids": [
+        "frontend/src/inspection/signals.test.ts::measures real frame change and rejects darkness before motion",
+        "frontend/src/inspection/session.test.ts::summarizes an hour, separates seeks and retains bounded review windows",
+        "frontend/tests/product/assistant.spec.ts::Assistant controls the desk at 390"
+      ],
+      "status": "PASS",
+      "result": "Fresh vitest 52 and Playwright 15 passed.",
+      "environment": "Debian Linux; Python 3.13.5 (.venv); Node 22.24.0; disposable PostgreSQL 17.12 at 127.0.0.1:55432; Playwright 1.55 Chromium 1259; kane-cli 0.10.20",
+      "revision": "77beba37429fbcf2660f0cf3f3a247bda1b924b0",
+      "evidence_refs": [
+        "docs/forge-2027/EVIDENCE.md"
+      ],
+      "remaining_risk": "No learned visual classifier; only pixel-change and image-quality screening.",
+      "owner": "Venturo engineering",
+      "next_action": "Evaluate a scoped temporal model before claiming defect accuracy.",
+      "layers": {
+        "required_behavior": "PASS",
+        "browser_interactive": "PASS",
+        "playwright": "PASS",
+        "kane": "NOT RUN",
+        "api": "NOT RUN",
+        "external_provider": "NOT RUN",
+        "hardware": "NOT RUN"
+      }
+    },
+    {
+      "id": "R-09",
+      "kind": "requirement",
+      "user_role": "Operator",
+      "job": "Capture, acknowledge, review and correct decisions with durable evidence.",
+      "observed_problem": "Duplicate submissions and competing reviewers must not create duplicate writes.",
+      "evidence": "Playwright decision capture and export; integration decision_id/approval tests.",
+      "priority": "P0",
+      "expected_outcome": "One durable decision per intended action; corrections traceable; media time and source match.",
+      "acceptance_checks": [
+        "Decision ID idempotency",
+        "Local label distinct from Meko approval",
+        "Replay frame pauses at selected media time"
+      ],
+      "paths": [
+        "frontend/src/inspection/Desk.tsx",
+        "backend/api/inspection.py",
+        "backend/api/support.py"
+      ],
+      "dependencies": [],
+      "test_ids": [
+        "tests/integration/test_workspace.py::test_operator_review_boundaries",
+        "frontend/tests/product/assistant.spec.ts::Assistant controls the desk at 390"
+      ],
+      "status": "PASS",
+      "result": "Fresh integration and Playwright capture/export tests passed; live Meko write not repeated.",
+      "environment": "Debian Linux; Python 3.13.5 (.venv); Node 22.24.0; disposable PostgreSQL 17.12 at 127.0.0.1:55432; Playwright 1.55 Chromium 1259; kane-cli 0.10.20",
+      "revision": "77beba37429fbcf2660f0cf3f3a247bda1b924b0",
+      "evidence_refs": [
+        "docs/forge-2027/EVIDENCE.md"
+      ],
+      "remaining_risk": "Local decisions live in the tab unless exported or saved as observations.",
+      "owner": "Venturo engineering",
+      "next_action": "Persist local decisions to workspace history in a future increment.",
+      "layers": {
+        "required_behavior": "PASS",
+        "browser_interactive": "PASS",
+        "playwright": "PASS",
+        "kane": "NOT RUN",
+        "api": "PASS",
+        "external_provider": "NOT RUN",
+        "hardware": "NOT RUN"
+      }
+    },
+    {
+      "id": "R-10",
+      "kind": "requirement",
+      "user_role": "Operator",
+      "job": "Ask the assistant to propose controls, confirm or cancel, set reminders and stop monitoring.",
+      "observed_problem": "Unconfirmed proposals must change nothing and stale suggestions must expire.",
+      "evidence": "assistant.spec.ts full workflow at two widths; agent.test.ts.",
+      "priority": "P0",
+      "expected_outcome": "Confirm/cancel works, ambiguous and unsupported requests are refused, state agrees with UI.",
+      "acceptance_checks": [
+        "No change before Confirm change",
+        "Cancel preserves previous value",
+        "Unsupported machine control refused"
+      ],
+      "paths": [
+        "frontend/src/inspection/Monitor.tsx",
+        "frontend/src/inspection/agent.ts"
+      ],
+      "dependencies": [],
+      "test_ids": [
+        "frontend/tests/product/assistant.spec.ts::Assistant controls the desk at 390",
+        "frontend/tests/product/assistant.spec.ts::Assistant controls the desk at 1363",
+        "frontend/src/inspection/agent.test.ts::converts mixed setup and notification requests into a single reviewable rule"
+      ],
+      "status": "PASS",
+      "result": "Fresh Playwright assistant tests passed at 390 and 1363 px.",
+      "environment": "Debian Linux; Python 3.13.5 (.venv); Node 22.24.0; disposable PostgreSQL 17.12 at 127.0.0.1:55432; Playwright 1.55 Chromium 1259; kane-cli 0.10.20",
+      "revision": "77beba37429fbcf2660f0cf3f3a247bda1b924b0",
+      "evidence_refs": [
+        "docs/forge-2027/EVIDENCE.md"
+      ],
+      "remaining_risk": "Assistant is rule-based locally; provider proposals require explicit approval.",
+      "owner": "Venturo engineering",
+      "next_action": "None for pilot.",
+      "layers": {
+        "required_behavior": "PASS",
+        "browser_interactive": "PASS",
+        "playwright": "PASS",
+        "kane": "NOT RUN",
+        "api": "NOT RUN",
+        "external_provider": "NOT RUN",
+        "hardware": "NOT RUN"
+      }
+    },
+    {
+      "id": "R-11",
+      "kind": "requirement",
+      "user_role": "Operator",
+      "job": "Use optional cloud AI review only with configured providers and bounded payloads.",
+      "observed_problem": "Provider outage must leave local inspection usable and must never fabricate recall or summaries.",
+      "evidence": "test_provider_boundaries and test_inspection cover payload redaction, failure and quota boundaries with provider doubles.",
+      "priority": "P1",
+      "expected_outcome": "Provider calls are bounded, redacted, timeout-safe and fail visibly; no frame sent without explicit permission.",
+      "acceptance_checks": [
+        "Payload excludes local identifiers",
+        "Failure never claims memory",
+        "Rate limit and quota responses surfaced"
+      ],
+      "paths": [
+        "backend/api/inspection.py",
+        "backend/api/support.py",
+        "backend/api/credits.py",
+        "frontend/src/inspection/Desk.tsx"
+      ],
+      "dependencies": [],
+      "test_ids": [
+        "tests/integration/test_workspace.py::test_provider_boundaries",
+        "tests/integration/test_inspection.py::test_protect_cloud_and_reject_extra_data",
+        "tests/integration/test_inspection.py::test_provider_failure_never_claims_memory"
+      ],
+      "status": "PASS",
+      "result": "Fresh integration tests with provider doubles passed. Real NVIDIA/AssemblyAI/Meko calls were not made this cycle.",
+      "environment": "Debian Linux; Python 3.13.5 (.venv); Node 22.24.0; disposable PostgreSQL 17.12 at 127.0.0.1:55432; Playwright 1.55 Chromium 1259; kane-cli 0.10.20",
+      "revision": "77beba37429fbcf2660f0cf3f3a247bda1b924b0",
+      "evidence_refs": [
+        "docs/forge-2027/EVIDENCE.md"
+      ],
+      "remaining_risk": "Real provider connectivity is historical only (gate 14 not re-run); no visual classification accuracy claim.",
+      "owner": "Venturo engineering",
+      "next_action": "Run opt-in provider check only with explicit quota authorization.",
+      "layers": {
+        "required_behavior": "PASS",
+        "browser_interactive": "NOT RUN",
+        "playwright": "NOT RUN",
+        "kane": "NOT RUN",
+        "api": "PASS",
+        "external_provider": "NOT RUN",
+        "hardware": "NOT RUN"
+      }
+    },
+    {
+      "id": "R-12",
+      "kind": "requirement",
+      "user_role": "Shift B reviewer",
+      "job": "Retrieve a previously approved label from Meko memory with provenance.",
+      "observed_problem": "Cross-shift memory could leak across sites or fabricate recall.",
+      "evidence": "Integration tests use provider doubles; historical December 18 Meko reconciliation exists but was not re-run this cycle.",
+      "priority": "P1",
+      "expected_outcome": "Human approval required; provenance and no-match cases visible; site/line scope enforced.",
+      "acceptance_checks": [
+        "Approved label saved once",
+        "No-match does not invent memory",
+        "Failed write not retried blindly"
+      ],
+      "paths": [
+        "backend/api/inspection.py",
+        "backend/api/support.py"
+      ],
+      "dependencies": [],
+      "test_ids": [
+        "tests/integration/test_inspection.py::test_learning_requires_review_and_recalls_on_second_shift",
+        "tests/integration/test_inspection.py::test_turn_preserves_identity_and_filters_memory"
+      ],
+      "status": "BLOCKED",
+      "result": "Local provider-double tests passed; live cross-shift Meko trace not repeated to avoid unapproved external writes/quota. Historical pass is not counted as fresh.",
+      "environment": "Debian Linux; Python 3.13.5 (.venv); Node 22.24.0; disposable PostgreSQL 17.12 at 127.0.0.1:55432; Playwright 1.55 Chromium 1259; kane-cli 0.10.20",
+      "revision": "77beba37429fbcf2660f0cf3f3a247bda1b924b0",
+      "evidence_refs": [
+        "docs/contextcon/VERIFICATION.md"
+      ],
+      "remaining_risk": "Live recall and site isolation in Meko remain unverified this cycle.",
+      "owner": "Venturo engineering",
+      "next_action": "Authorize a single read-only Meko recall check with a dedicated datapack.",
+      "layers": {
+        "required_behavior": "BLOCKED",
+        "browser_interactive": "NOT RUN",
+        "playwright": "NOT RUN",
+        "kane": "NOT RUN",
+        "api": "PASS",
+        "external_provider": "NOT RUN",
+        "hardware": "NOT RUN"
+      }
+    },
+    {
+      "id": "R-13",
+      "kind": "requirement",
+      "user_role": "Viewer / Administrator",
+      "job": "Use daily viewer AI credits, request more and approve or decline requests without gaining operator privileges.",
+      "observed_problem": "Concurrent tabs and retries must not over-debit credits or escalate roles.",
+      "evidence": "test_workspace credit lease, midnight, admin, failed provider and racing approval tests; Playwright viewer credit help test.",
+      "priority": "P1",
+      "expected_outcome": "Ledger and UI agree; one pending request; role unchanged by credit grant.",
+      "acceptance_checks": [
+        "Daily and extra buckets separate",
+        "Concurrent reservations safe",
+        "Credit grant leaves role unchanged"
+      ],
+      "paths": [
+        "backend/api/credits.py",
+        "frontend/src/inspection/Credits.tsx"
+      ],
+      "dependencies": [],
+      "test_ids": [
+        "tests/integration/test_workspace.py::test_credit_lease_and_midnight",
+        "tests/integration/test_workspace.py::test_credit_admin_and_extra_order",
+        "tests/integration/test_workspace.py::test_racing_approvals_and_reservations",
+        "frontend/tests/product/assistant.spec.ts::Meko access help follows the session without spending a viewer credit"
+      ],
+      "status": "PASS",
+      "result": "Fresh integration and Playwright tests passed.",
+      "environment": "Debian Linux; Python 3.13.5 (.venv); Node 22.24.0; disposable PostgreSQL 17.12 at 127.0.0.1:55432; Playwright 1.55 Chromium 1259; kane-cli 0.10.20",
+      "revision": "77beba37429fbcf2660f0cf3f3a247bda1b924b0",
+      "evidence_refs": [
+        "docs/forge-2027/EVIDENCE.md"
+      ],
+      "remaining_risk": "Throttle state is per-process memory, not distributed (gate 21).",
+      "owner": "Venturo engineering",
+      "next_action": "Move rate limits to shared storage before multi-instance deployment.",
+      "layers": {
+        "required_behavior": "PASS",
+        "browser_interactive": "PASS",
+        "playwright": "PASS",
+        "kane": "NOT RUN",
+        "api": "PASS",
+        "external_provider": "NOT RUN",
+        "hardware": "NOT RUN"
+      }
+    },
+    {
+      "id": "R-14",
+      "kind": "requirement",
+      "user_role": "Operator",
+      "job": "Verify an address, opt in to alerts, hear a test voice and handle delivery failure.",
+      "observed_problem": "Queued/accepted is not received/audible; missing provider configuration must be explained.",
+      "evidence": "test_email_challenge_alert_rate_and_isolation uses a local outbox double; actual Resend/SMTP and speaker delivery are unavailable.",
+      "priority": "P1",
+      "expected_outcome": "Verification, cooldown and opt-out work; delivery status never claims receipt without provider confirmation.",
+      "acceptance_checks": [
+        "Invalid code rejected",
+        "One flagged email per cooldown",
+        "Voice fallback and opt-out"
+      ],
+      "paths": [
+        "backend/api/support.py",
+        "frontend/src/inspection/Monitor.tsx"
+      ],
+      "dependencies": [],
+      "test_ids": [
+        "tests/integration/test_workspace.py::test_email_challenge_alert_rate_and_isolation",
+        "tests/integration/test_workspace.py::test_gmail_requires_send_only_and_no_duplicate_fallback"
+      ],
+      "status": "BLOCKED",
+      "result": "Local outbox tests passed; real email domain key and audible speaker test remain outstanding (gate 19).",
+      "environment": "Debian Linux; Python 3.13.5 (.venv); Node 22.24.0; disposable PostgreSQL 17.12 at 127.0.0.1:55432; Playwright 1.55 Chromium 1259; kane-cli 0.10.20",
+      "revision": "77beba37429fbcf2660f0cf3f3a247bda1b924b0",
+      "evidence_refs": [
+        "docs/contextcon/VERIFICATION.md"
+      ],
+      "remaining_risk": "No verified sending domain or speaker receipt.",
+      "owner": "Account holder",
+      "next_action": "Configure venturo.cv-only sending key and run a supervised delivery test.",
+      "layers": {
+        "required_behavior": "BLOCKED",
+        "browser_interactive": "NOT RUN",
+        "playwright": "NOT RUN",
+        "kane": "NOT RUN",
+        "api": "PASS",
+        "external_provider": "NOT RUN",
+        "hardware": "BLOCKED"
+      }
+    },
+    {
+      "id": "R-15",
+      "kind": "requirement",
+      "user_role": "Administrator",
+      "job": "Promote, suspend and restore members with audited, server-enforced changes.",
+      "observed_problem": "Role changes must close sessions immediately and never allow cross-account edits.",
+      "evidence": "test_permission_lifecycle and test_workspace desk session tests.",
+      "priority": "P0",
+      "expected_outcome": "Role/enabled changes take effect server-side; audit rows recorded; viewers denied operator routes.",
+      "acceptance_checks": [
+        "Session revoked on role change",
+        "Viewer cannot call assist/review",
+        "Audit includes actor, target, action, time"
+      ],
+      "paths": [
+        "backend/api/workspace.py",
+        "frontend/src/inspection/Account.tsx"
+      ],
+      "dependencies": [],
+      "test_ids": [
+        "tests/integration/test_workspace.py::test_permission_lifecycle",
+        "tests/integration/test_workspace.py::test_desk_requires_an_active_session"
+      ],
+      "status": "PASS",
+      "result": "Fresh integration tests passed.",
+      "environment": "Debian Linux; Python 3.13.5 (.venv); Node 22.24.0; disposable PostgreSQL 17.12 at 127.0.0.1:55432; Playwright 1.55 Chromium 1259; kane-cli 0.10.20",
+      "revision": "77beba37429fbcf2660f0cf3f3a247bda1b924b0",
+      "evidence_refs": [
+        "docs/forge-2027/EVIDENCE.md"
+      ],
+      "remaining_risk": "Single configured administrator; no MFA.",
+      "owner": "Venturo engineering",
+      "next_action": "Plan MFA and second admin recovery.",
+      "layers": {
+        "required_behavior": "PASS",
+        "browser_interactive": "NOT RUN",
+        "playwright": "NOT RUN",
+        "kane": "NOT RUN",
+        "api": "PASS",
+        "external_provider": "NOT RUN",
+        "hardware": "NOT RUN"
+      }
+    },
+    {
+      "id": "R-16",
+      "kind": "requirement",
+      "user_role": "Supervisor",
+      "job": "Record confirmed interruptions, exclude planned breaks and calculate direct cost from a user-supplied rate, currency and basis.",
+      "observed_problem": "The product answered motion questions but had no durable confirmed-duration or direct-cost record; overlapping intervals, planned breaks, missing rates and corrections could be double-counted or invented.",
+      "evidence": "New cost module, API, revisioned PostgreSQL table, desk panel and report section; deterministic 10-40/30-70 with 50-60 break test gives 60s union, 50s eligible, \u20b9500 at \u20b9600/min.",
+      "priority": "P0",
+      "expected_outcome": "UI, API, database and downloaded report agree; missing rate displays Unknown; zero rate valid; duplicate submissions do not add revisions; suspected time stays separate.",
+      "acceptance_checks": [
+        "Union 60s, break excluded 10s, eligible 50s, cost 50000 minor units",
+        "Overnight shifts and timezone offsets supported",
+        "Same payload idempotent; changed payload increments revision",
+        "Another account cannot read or list the record"
+      ],
+      "paths": [
+        "backend/api/costs.py",
+        "backend/api/workspace.py",
+        "frontend/src/inspection/cost.ts",
+        "frontend/src/inspection/CostPanel.tsx",
+        "frontend/src/inspection/Desk.tsx"
+      ],
+      "dependencies": [
+        "R-04"
+      ],
+      "test_ids": [
+        "tests/unit/test_costs.py::test_union_break_exclusion_and_rupee_estimate",
+        "tests/integration/test_costs.py::test_save_idempotency_revisions_and_isolation",
+        "frontend/src/inspection/cost.test.ts::unions overlapping confirmed intervals and excludes a planned break",
+        "frontend/tests/product/impact.spec.ts::Confirmed interruption cost agrees across UI, API, database and report"
+      ],
+      "status": "PASS",
+      "result": "Fresh: 8 Python cost tests passed, 7 Vitest cost tests passed, Playwright impact journey passed with UI/API/report values reconciled; Kane validation/Unknown-cost objective passed (run_end passed, session 2084e1f6).",
+      "environment": "Debian Linux; Python 3.13.5 (.venv); Node 22.24.0; disposable PostgreSQL 17.12 at 127.0.0.1:55432; Playwright 1.55 Chromium 1259; kane-cli 0.10.20",
+      "revision": "77beba37429fbcf2660f0cf3f3a247bda1b924b0",
+      "evidence_refs": [
+        "docs/forge-2027/EVIDENCE.md",
+        "docs/forge-2027/kane/impact.md"
+      ],
+      "remaining_risk": "Direct cost only; no opportunity-cost or ROI model. Browser automation sets second-precision datetime values through a native input event because Playwright fill rejects seconds.",
+      "owner": "Venturo engineering",
+      "next_action": "Add a second-shift read-only handover view for saved shift records.",
+      "layers": {
+        "required_behavior": "PASS",
+        "browser_interactive": "PASS",
+        "playwright": "PASS",
+        "kane": "PASS",
+        "api": "PASS",
+        "external_provider": "NOT RUN",
+        "hardware": "NOT RUN"
+      }
+    },
+    {
+      "id": "R-17",
+      "kind": "requirement",
+      "user_role": "Next-shift reviewer",
+      "job": "Receive a shift summary with decisions, confirmed duration, rate basis and export it.",
+      "observed_problem": "Exports must reconcile with the stored record and be spreadsheet-safe.",
+      "evidence": "Playwright downloads TXT report and inspects content; CSV/JSON/print flows covered by assistant.spec.ts.",
+      "priority": "P1",
+      "expected_outcome": "TXT report includes impact section and decisions; CSV/JSON/print remain available; second authorized user can verify without guessing.",
+      "acceptance_checks": [
+        "TXT includes eligible 50s and \u20b9500.00",
+        "CSV/JSON downloads succeed",
+        "Print view includes impact"
+      ],
+      "paths": [
+        "frontend/src/inspection/Desk.tsx",
+        "frontend/src/inspection/CostPanel.tsx",
+        "frontend/src/inspection/Monitor.tsx"
+      ],
+      "dependencies": [
+        "R-16"
+      ],
+      "test_ids": [
+        "frontend/tests/product/impact.spec.ts::Confirmed interruption cost agrees across UI, API, database and report",
+        "frontend/tests/product/assistant.spec.ts::Assistant controls the desk at 390"
+      ],
+      "status": "PASS",
+      "result": "Fresh Playwright report download reconciled; CSV/JSON/print test passed.",
+      "environment": "Debian Linux; Python 3.13.5 (.venv); Node 22.24.0; disposable PostgreSQL 17.12 at 127.0.0.1:55432; Playwright 1.55 Chromium 1259; kane-cli 0.10.20",
+      "revision": "77beba37429fbcf2660f0cf3f3a247bda1b924b0",
+      "evidence_refs": [
+        "docs/forge-2027/EVIDENCE.md"
+      ],
+      "remaining_risk": "Saved shift records are listed only for their owner; cross-user handover still relies on exports or Meko memory.",
+      "owner": "Venturo engineering",
+      "next_action": "Implement scoped handover sharing with server-side authorization.",
+      "layers": {
+        "required_behavior": "PASS",
+        "browser_interactive": "PASS",
+        "playwright": "PASS",
+        "kane": "NOT RUN",
+        "api": "NOT RUN",
+        "external_provider": "NOT RUN",
+        "hardware": "NOT RUN"
+      }
+    },
+    {
+      "id": "R-18",
+      "kind": "requirement",
+      "user_role": "Operator",
+      "job": "Recover from reload, lookup failure and offline transition without false success or lost data.",
+      "observed_problem": "A failed session lookup must not mount the desk; reload must preserve saved shift records.",
+      "evidence": "Playwright failed identity/session lookup tests and impact reload test.",
+      "priority": "P0",
+      "expected_outcome": "Errors explain recovery, no duplicate records, saved records reopen after reload.",
+      "acceptance_checks": [
+        "Failed session check blocks desk",
+        "Retry works",
+        "Reload lists saved revision"
+      ],
+      "paths": [
+        "frontend/src/main.tsx",
+        "frontend/src/inspection/Account.tsx",
+        "frontend/src/inspection/CostPanel.tsx"
+      ],
+      "dependencies": [
+        "R-16"
+      ],
+      "test_ids": [
+        "frontend/tests/product/workflows.spec.ts::A failed identity check never mounts the desk",
+        "frontend/tests/product/workflows.spec.ts::A failed workspace session lookup offers a retry",
+        "frontend/tests/product/impact.spec.ts::Confirmed interruption cost agrees across UI, API, database and report"
+      ],
+      "status": "PASS",
+      "result": "Fresh Playwright tests passed.",
+      "environment": "Debian Linux; Python 3.13.5 (.venv); Node 22.24.0; disposable PostgreSQL 17.12 at 127.0.0.1:55432; Playwright 1.55 Chromium 1259; kane-cli 0.10.20",
+      "revision": "77beba37429fbcf2660f0cf3f3a247bda1b924b0",
+      "evidence_refs": [
+        "docs/forge-2027/EVIDENCE.md"
+      ],
+      "remaining_risk": "Database outage and server restart mid-save not fault-injected this cycle.",
+      "owner": "Venturo engineering",
+      "next_action": "Add a fault-injection browser test for 503 during shift save.",
+      "layers": {
+        "required_behavior": "PASS",
+        "browser_interactive": "PASS",
+        "playwright": "PASS",
+        "kane": "NOT RUN",
+        "api": "NOT RUN",
+        "external_provider": "NOT RUN",
+        "hardware": "NOT RUN"
+      }
+    },
+    {
+      "id": "R-19",
+      "kind": "requirement",
+      "user_role": "Operator using assistive tech",
+      "job": "Use keyboard navigation, readable contrast, focus restoration and narrow layouts.",
+      "observed_problem": "New controls must remain accessible and not clip on phone widths.",
+      "evidence": "AxeBuilder wcag2a/aa/21aa at 390 and 1440 on account, overview, desk, admin; new impact panel covered by axe on desk pages in fresh run.",
+      "priority": "P1",
+      "expected_outcome": "Zero axe violations on tested pages; no horizontal overflow at 320/390/768/1440; menu Escape restores focus.",
+      "acceptance_checks": [
+        "Axe violations empty",
+        "No horizontal overflow",
+        "Keyboard menu Escape"
+      ],
+      "paths": [
+        "frontend/src/inspection/CostPanel.tsx",
+        "frontend/src/inspection/desk.css",
+        "frontend/tests/product/workflows.spec.ts"
+      ],
+      "dependencies": [],
+      "test_ids": [
+        "frontend/tests/product/workflows.spec.ts::Production navigation and accessibility 320",
+        "frontend/tests/product/workflows.spec.ts::Production navigation and accessibility 390",
+        "frontend/tests/product/workflows.spec.ts::Production navigation and accessibility 1440"
+      ],
+      "status": "PASS",
+      "result": "Fresh Playwright 15 passed including axe checks at 390 and 1440 and overflow checks at four widths.",
+      "environment": "Debian Linux; Python 3.13.5 (.venv); Node 22.24.0; disposable PostgreSQL 17.12 at 127.0.0.1:55432; Playwright 1.55 Chromium 1259; kane-cli 0.10.20",
+      "revision": "77beba37429fbcf2660f0cf3f3a247bda1b924b0",
+      "evidence_refs": [
+        "docs/forge-2027/EVIDENCE.md"
+      ],
+      "remaining_risk": "No screen-reader manual pass; Hindi/Tamil assistance not implemented.",
+      "owner": "Venturo engineering",
+      "next_action": "Add localized impact labels and verify with a screen reader.",
+      "layers": {
+        "required_behavior": "PASS",
+        "browser_interactive": "PASS",
+        "playwright": "PASS",
+        "kane": "NOT RUN",
+        "api": "NOT RUN",
+        "external_provider": "NOT RUN",
+        "hardware": "NOT RUN"
+      }
+    },
+    {
+      "id": "R-20",
+      "kind": "requirement",
+      "user_role": "First-time judge",
+      "job": "Complete the primary journey with unseen authorized footage and a second reviewer.",
+      "observed_problem": "No unseen authorized plant recording is available in the repository; only the bundled licensed clip is present.",
+      "evidence": "Bundled clip used for browser journeys; no unseen ground-truth pause clip.",
+      "priority": "P0",
+      "expected_outcome": "Unseen clip with labeled pause fires exactly one incident, decline-cloud path sends no frame, second reviewer reconciles export.",
+      "acceptance_checks": [
+        "Unseen media manifest",
+        "No cloud request after decline",
+        "Second reviewer reconciles duration and cost"
+      ],
+      "paths": [
+        "docs/forge-2027/JOURNEYS.md"
+      ],
+      "dependencies": [
+        "R-16"
+      ],
+      "test_ids": [],
+      "status": "BLOCKED",
+      "result": "Cannot complete with unseen plant footage; local journey passed with bundled licensed clip.",
+      "environment": "Debian Linux; Python 3.13.5 (.venv); Node 22.24.0; disposable PostgreSQL 17.12 at 127.0.0.1:55432; Playwright 1.55 Chromium 1259; kane-cli 0.10.20",
+      "revision": "77beba37429fbcf2660f0cf3f3a247bda1b924b0",
+      "evidence_refs": [
+        "docs/forge-2027/JOURNEYS.md"
+      ],
+      "remaining_risk": "Accuracy and onset delay on real plant footage remain unmeasured (gate 18).",
+      "owner": "Site operator",
+      "next_action": "Supply a licensed unseen recording with independent labels and manifest.",
+      "layers": {
+        "required_behavior": "BLOCKED",
+        "browser_interactive": "NOT RUN",
+        "playwright": "NOT RUN",
+        "kane": "NOT RUN",
+        "api": "NOT RUN",
+        "external_provider": "NOT RUN",
+        "hardware": "BLOCKED"
+      }
+    },
+    {
+      "id": "R-21",
+      "kind": "requirement",
+      "user_role": "Hindi/Tamil-speaking operator",
+      "job": "Use inspection assistance in Hindi and Tamil where verified.",
+      "observed_problem": "Translation and speech assistance are not implemented or verified; core journey must stay usable without them.",
+      "evidence": "No locale switching or localized high-impact strings in current UI.",
+      "priority": "P2",
+      "expected_outcome": "Verified localized strings and speech flows without breaking core journey.",
+      "acceptance_checks": [
+        "Language switch",
+        "Untranslated high-impact messages audited",
+        "Core journey works when speech unavailable"
+      ],
+      "paths": [
+        "frontend/src/inspection"
+      ],
+      "dependencies": [],
+      "test_ids": [],
+      "status": "DEFERRED",
+      "result": "Deferred until core pilot footage and labels exist; core journey is English-only and protected.",
+      "environment": "Debian Linux; Python 3.13.5 (.venv); Node 22.24.0; disposable PostgreSQL 17.12 at 127.0.0.1:55432; Playwright 1.55 Chromium 1259; kane-cli 0.10.20",
+      "revision": "77beba37429fbcf2660f0cf3f3a247bda1b924b0",
+      "evidence_refs": [],
+      "remaining_risk": "Reach for non-English operators limited.",
+      "owner": "Venturo engineering",
+      "next_action": "Extract strings and add verified Hindi/Tamil dictionaries with a language switch.",
+      "layers": {
+        "required_behavior": "DEFERRED",
+        "browser_interactive": "NOT RUN",
+        "playwright": "NOT RUN",
+        "kane": "NOT RUN",
+        "api": "NOT RUN",
+        "external_provider": "NOT RUN",
+        "hardware": "NOT RUN"
+      }
+    },
+    {
+      "id": "R-22",
+      "kind": "requirement",
+      "user_role": "Plant manager",
+      "job": "Rely on continuous unattended monitoring across shifts.",
+      "observed_problem": "Monitoring runs only while the browser tab stays active and playing; this is a known architectural boundary.",
+      "evidence": "Desk sampling is browser-tab based; README and UI state this limitation.",
+      "priority": "P1",
+      "expected_outcome": "Durable capture worker with retries, deduplication and outage monitoring.",
+      "acceptance_checks": [
+        "Server-side collector",
+        "Off-hours coverage",
+        "Outage alerts"
+      ],
+      "paths": [
+        "frontend/src/inspection/Desk.tsx"
+      ],
+      "dependencies": [],
+      "test_ids": [],
+      "status": "BLOCKED",
+      "result": "Not implemented; product never claims continuous monitoring from an active tab.",
+      "environment": "Debian Linux; Python 3.13.5 (.venv); Node 22.24.0; disposable PostgreSQL 17.12 at 127.0.0.1:55432; Playwright 1.55 Chromium 1259; kane-cli 0.10.20",
+      "revision": "77beba37429fbcf2660f0cf3f3a247bda1b924b0",
+      "evidence_refs": [
+        "docs/contextcon/OPERATIONS.md"
+      ],
+      "remaining_risk": "Tab close stops monitoring (gate 22).",
+      "owner": "Venturo engineering",
+      "next_action": "Design a site-side collector after pilot validation.",
+      "layers": {
+        "required_behavior": "BLOCKED",
+        "browser_interactive": "NOT RUN",
+        "playwright": "NOT RUN",
+        "kane": "NOT RUN",
+        "api": "NOT RUN",
+        "external_provider": "NOT RUN",
+        "hardware": "NOT RUN"
+      }
+    },
+    {
+      "id": "R-23",
+      "kind": "requirement",
+      "user_role": "Operations owner",
+      "job": "Back up and restore saved records and migrate before the free Render database expires on 16 January 2027 12:49 UTC.",
+      "observed_problem": "Free PostgreSQL expiry threatens saved accounts, observations and shift records; migration requires authorization and credentials not available in this run.",
+      "evidence": "Prior Render listing recorded expiry; live /readyz returned ready after cold start; local disposable Postgres is available for restore rehearsal.",
+      "priority": "P0",
+      "expected_outcome": "Tested backup/restore on a separate disposable database and an authorized migration window with rollback.",
+      "acceptance_checks": [
+        "Backup checksum",
+        "Restore into separate DB verified",
+        "Migration date, owner and rollback recorded"
+      ],
+      "paths": [
+        "docs/forge-2027/OPERATIONS.md"
+      ],
+      "dependencies": [],
+      "test_ids": [],
+      "status": "BLOCKED",
+      "result": "No Render credentials in this run; expiry date not re-verified live. Procedure and owner checklist documented.",
+      "environment": "Debian Linux; Python 3.13.5 (.venv); Node 22.24.0; disposable PostgreSQL 17.12 at 127.0.0.1:55432; Playwright 1.55 Chromium 1259; kane-cli 0.10.20",
+      "revision": "77beba37429fbcf2660f0cf3f3a247bda1b924b0",
+      "evidence_refs": [
+        "docs/forge-2027/OPERATIONS.md",
+        "docs/contextcon/VERIFICATION.md"
+      ],
+      "remaining_risk": "Data loss if database expires before migration.",
+      "owner": "Account holder / Render admin",
+      "next_action": "Export Render backup before 2027-01-16 12:49 UTC and rehearse restore on a separate database.",
+      "layers": {
+        "required_behavior": "BLOCKED",
+        "browser_interactive": "NOT RUN",
+        "playwright": "NOT RUN",
+        "kane": "NOT RUN",
+        "api": "NOT RUN",
+        "external_provider": "NOT RUN",
+        "hardware": "NOT RUN"
+      }
+    },
+    {
+      "id": "R-24",
+      "kind": "requirement",
+      "user_role": "Security reviewer",
+      "job": "Complete production security and privacy review.",
+      "observed_problem": "MFA, site isolation, distributed throttling, retention policy and independent review are outstanding.",
+      "evidence": "Local hardening tests pass; no independent security review performed.",
+      "priority": "P0",
+      "expected_outcome": "Reviewed controls and documented retention.",
+      "acceptance_checks": [
+        "MFA/recovery",
+        "Shared throttling",
+        "Retention and independent review"
+      ],
+      "paths": [
+        "backend/api"
+      ],
+      "dependencies": [],
+      "test_ids": [],
+      "status": "BLOCKED",
+      "result": "Requires external review and infrastructure changes beyond this run.",
+      "environment": "Debian Linux; Python 3.13.5 (.venv); Node 22.24.0; disposable PostgreSQL 17.12 at 127.0.0.1:55432; Playwright 1.55 Chromium 1259; kane-cli 0.10.20",
+      "revision": "77beba37429fbcf2660f0cf3f3a247bda1b924b0",
+      "evidence_refs": [
+        "docs/contextcon/VERIFICATION.md"
+      ],
+      "remaining_risk": "Production gate 21 remains open.",
+      "owner": "Venturo engineering / independent reviewer",
+      "next_action": "Schedule independent review before industrial deployment.",
+      "layers": {
+        "required_behavior": "BLOCKED",
+        "browser_interactive": "NOT RUN",
+        "playwright": "NOT RUN",
+        "kane": "NOT RUN",
+        "api": "NOT RUN",
+        "external_provider": "NOT RUN",
+        "hardware": "NOT RUN"
+      }
+    }
+  ],
+  "tasks": [
+    {
+      "id": "T-01",
+      "kind": "task",
+      "user_role": "Engineering",
+      "job": "Create isolated FORGE branch from verified baseline without touching main.",
+      "observed_problem": "Work must be reversible and preserve existing main and untracked prompt files.",
+      "evidence": "Worktree /home/watcher/Desktop/venturo-tech-forge-2027 on branch forge-2027/industrial-intelligence from afea7105.",
+      "priority": "P0",
+      "expected_outcome": "Base and candidate SHAs recorded; main unchanged.",
+      "acceptance_checks": [
+        "git worktree branch exists",
+        "base SHA recorded"
+      ],
+      "paths": [
+        ".git"
+      ],
+      "dependencies": [],
+      "test_ids": [],
+      "status": "PASS",
+      "result": "Branch created at afea7105; candidate 77beba3 committed locally; main worktree untouched.",
+      "environment": "Debian Linux; Python 3.13.5 (.venv); Node 22.24.0; disposable PostgreSQL 17.12 at 127.0.0.1:55432; Playwright 1.55 Chromium 1259; kane-cli 0.10.20",
+      "revision": "77beba37429fbcf2660f0cf3f3a247bda1b924b0",
+      "evidence_refs": [
+        "NEXT.md"
+      ],
+      "remaining_risk": "Branch not pushed; remote publication requires authorization.",
+      "owner": "Venturo engineering",
+      "next_action": "Review diff and push only if remote publication is authorized.",
+      "layers": {
+        "required_behavior": "PASS",
+        "browser_interactive": "NOT RUN",
+        "playwright": "NOT RUN",
+        "kane": "NOT RUN",
+        "api": "NOT RUN",
+        "external_provider": "NOT RUN",
+        "hardware": "NOT RUN"
+      }
+    },
+    {
+      "id": "T-02",
+      "kind": "task",
+      "user_role": "Engineering",
+      "job": "Initialize ECC Full profile in project scope without layering installs.",
+      "observed_problem": "No ECC plugin was installed; full manual install over a plugin must be avoided.",
+      "evidence": "npx ecc-universal@2.2.3 install --profile full --target claude-project --no-hooks --json installed 977 managed files into worktree .claude (excluded from git).",
+      "priority": "P1",
+      "expected_outcome": "Reviewed pinned ECC full profile available at project scope with hooks disabled pending review.",
+      "acceptance_checks": [
+        "install-state.json present",
+        ".claude excluded from git"
+      ],
+      "paths": [
+        ".claude/ecc/install-state.json"
+      ],
+      "dependencies": [],
+      "test_ids": [],
+      "status": "PASS",
+      "result": "Installed from official npm package pinned 2.2.3 with --no-hooks. Current session could not dynamically load new skills/agents, so equivalent direct work was performed and labelled as fallback.",
+      "environment": "Debian Linux; Python 3.13.5 (.venv); Node 22.24.0; disposable PostgreSQL 17.12 at 127.0.0.1:55432; Playwright 1.55 Chromium 1259; kane-cli 0.10.20",
+      "revision": "77beba37429fbcf2660f0cf3f3a247bda1b924b0",
+      "evidence_refs": [
+        "docs/forge-2027/EVIDENCE.md"
+      ],
+      "remaining_risk": "ECC hooks not enabled; skills load only in a future session.",
+      "owner": "Venturo engineering",
+      "next_action": "Review .claude hooks before enabling; use ECC skills in next session.",
+      "layers": {
+        "required_behavior": "PASS",
+        "browser_interactive": "NOT RUN",
+        "playwright": "NOT RUN",
+        "kane": "NOT RUN",
+        "api": "NOT RUN",
+        "external_provider": "NOT RUN",
+        "hardware": "NOT RUN"
+      }
+    },
+    {
+      "id": "T-03",
+      "kind": "task",
+      "user_role": "Engineering",
+      "job": "Verify Kane CLI availability and run authorized local objectives.",
+      "observed_problem": "Previous audit found Kane unauthenticated; Chrome binary path was missing.",
+      "evidence": "kane-cli 0.10.20 authenticated as rafalw3bcraft; KANE_CLI_CHROME_PATH pointed at Playwright Chromium 1259; signed-out objective passed; impact objectives recorded.",
+      "priority": "P1",
+      "expected_outcome": "Sanitized objectives saved with exact rerun commands and results.",
+      "acceptance_checks": [
+        "whoami authenticated",
+        "run_end parsed",
+        "objective files saved"
+      ],
+      "paths": [
+        "docs/forge-2027/kane"
+      ],
+      "dependencies": [],
+      "test_ids": [],
+      "status": "PASS",
+      "result": "Signed-out objective passed (session f183ba55). Impact objective 1 failed on an agent misstep that exposed a full-shift default; fixed UI default so new intervals require an explicit end; corrected objective passed (run_end passed, session 2084e1f6).",
+      "environment": "Debian Linux; Python 3.13.5 (.venv); Node 22.24.0; disposable PostgreSQL 17.12 at 127.0.0.1:55432; Playwright 1.55 Chromium 1259; kane-cli 0.10.20",
+      "revision": "77beba37429fbcf2660f0cf3f3a247bda1b924b0",
+      "evidence_refs": [
+        "docs/forge-2027/kane/signed-out.md",
+        "docs/forge-2027/kane/impact.md"
+      ],
+      "remaining_risk": "Kane credit budget consumed; no full matrix run.",
+      "owner": "Venturo engineering",
+      "next_action": "Run remaining Kane objectives only with approved budget.",
+      "layers": {
+        "required_behavior": "PASS",
+        "browser_interactive": "NOT RUN",
+        "playwright": "NOT RUN",
+        "kane": "PASS",
+        "api": "NOT RUN",
+        "external_provider": "NOT RUN",
+        "hardware": "NOT RUN"
+      }
+    },
+    {
+      "id": "T-04",
+      "kind": "task",
+      "user_role": "Engineering",
+      "job": "Add automated coverage check comparing mounted routes, test map and ledger.",
+      "observed_problem": "No automated check flagged unmapped routes or stale ledger entries.",
+      "evidence": "scripts/forge_coverage.py generates docs/forge-2027/COVERAGE.md.",
+      "priority": "P1",
+      "expected_outcome": "Check fails on unmapped routes, duplicate IDs, missing test/evidence paths or PASS without evidence.",
+      "acceptance_checks": [
+        "Script exits 0 on current tree",
+        "Report lists statuses and matrix"
+      ],
+      "paths": [
+        "scripts/forge_coverage.py",
+        "docs/forge-2027/COVERAGE.md",
+        "docs/forge-2027/api_test_map.json",
+        "docs/forge-2027/requirements.json"
+      ],
+      "dependencies": [
+        "R-16"
+      ],
+      "test_ids": [],
+      "status": "PASS",
+      "result": "Script added and run; output recorded in COVERAGE.md.",
+      "environment": "Debian Linux; Python 3.13.5 (.venv); Node 22.24.0; disposable PostgreSQL 17.12 at 127.0.0.1:55432; Playwright 1.55 Chromium 1259; kane-cli 0.10.20",
+      "revision": "77beba37429fbcf2660f0cf3f3a247bda1b924b0",
+      "evidence_refs": [
+        "docs/forge-2027/COVERAGE.md"
+      ],
+      "remaining_risk": "Playwright test-title matching is textual; manual review still needed for new controls.",
+      "owner": "Venturo engineering",
+      "next_action": "Run script in CI.",
+      "layers": {
+        "required_behavior": "PASS",
+        "browser_interactive": "NOT RUN",
+        "playwright": "NOT RUN",
+        "kane": "NOT RUN",
+        "api": "NOT RUN",
+        "external_provider": "NOT RUN",
+        "hardware": "NOT RUN"
+      }
+    },
+    {
+      "id": "T-05",
+      "kind": "task",
+      "user_role": "Engineering",
+      "job": "Verify production container ships new module and excludes private/simulation assets.",
+      "observed_problem": "Dockerfile copies an explicit backend file list; a new module could be omitted.",
+      "evidence": "Dockerfile updated to copy backend/api/costs.py. Container build not run in this cycle.",
+      "priority": "P1",
+      "expected_outcome": "Built image serves /readyz, sign-in and cost API.",
+      "acceptance_checks": [
+        "docker build succeeds",
+        "container smoke journey"
+      ],
+      "paths": [
+        "Dockerfile"
+      ],
+      "dependencies": [
+        "R-16"
+      ],
+      "test_ids": [],
+      "status": "NOT RUN",
+      "result": "Dockerfile reviewed and updated; image build and container journey not executed this cycle.",
+      "environment": "Debian Linux; Python 3.13.5 (.venv); Node 22.24.0; disposable PostgreSQL 17.12 at 127.0.0.1:55432; Playwright 1.55 Chromium 1259; kane-cli 0.10.20",
+      "revision": "77beba37429fbcf2660f0cf3f3a247bda1b924b0",
+      "evidence_refs": [],
+      "remaining_risk": "Container build untested with new module.",
+      "owner": "Venturo engineering",
+      "next_action": "Run docker build and repeat representative journey against the container.",
+      "layers": {
+        "required_behavior": "NOT RUN",
+        "browser_interactive": "NOT RUN",
+        "playwright": "NOT RUN",
+        "kane": "NOT RUN",
+        "api": "NOT RUN",
+        "external_provider": "NOT RUN",
+        "hardware": "NOT RUN"
+      }
+    },
+    {
+      "id": "T-06",
+      "kind": "task",
+      "user_role": "Engineering",
+      "job": "Maintain persistent NEXT.md and release evidence.",
+      "observed_problem": "Fresh sessions must not assume prior memory or running browsers.",
+      "evidence": "NEXT.md written with base/candidate SHAs, commands, failures and next command.",
+      "priority": "P0",
+      "expected_outcome": "NEXT.md is current after every checkpoint.",
+      "acceptance_checks": [
+        "SHAs current",
+        "Last commands and failures recorded"
+      ],
+      "paths": [
+        "NEXT.md"
+      ],
+      "dependencies": [],
+      "test_ids": [],
+      "status": "PASS",
+      "result": "NEXT.md maintained in repository.",
+      "environment": "Debian Linux; Python 3.13.5 (.venv); Node 22.24.0; disposable PostgreSQL 17.12 at 127.0.0.1:55432; Playwright 1.55 Chromium 1259; kane-cli 0.10.20",
+      "revision": "77beba37429fbcf2660f0cf3f3a247bda1b924b0",
+      "evidence_refs": [
+        "NEXT.md"
+      ],
+      "remaining_risk": "Must be updated after final commit.",
+      "owner": "Venturo engineering",
+      "next_action": "Read NEXT.md on resume.",
+      "layers": {
+        "required_behavior": "PASS",
+        "browser_interactive": "NOT RUN",
+        "playwright": "NOT RUN",
+        "kane": "NOT RUN",
+        "api": "NOT RUN",
+        "external_provider": "NOT RUN",
+        "hardware": "NOT RUN"
+      }
+    }
+  ],
+  "historical_gates": [
+    {
+      "id": "G-01",
+      "requirement": "Hosted app excludes demo routes, APIs, defaults and media",
+      "status": "PASS",
+      "evidence": "Fresh integration test_production_excludes_simulation_and_sample_sources and 404 checks; local hosted route tests."
+    },
+    {
+      "id": "G-02",
+      "requirement": "Real personal overview, empty state and isolation",
+      "status": "PASS",
+      "evidence": "Fresh Playwright overview empty/retry test and PostgreSQL isolation test."
+    },
+    {
+      "id": "G-03",
+      "requirement": "Setup remains usable after a session lookup failure",
+      "status": "PASS",
+      "evidence": "Fresh Playwright failed session lookup retry tests."
+    },
+    {
+      "id": "G-04",
+      "requirement": "Role navigation and accessible responsive layouts",
+      "status": "PASS",
+      "evidence": "Fresh Playwright 320/390/768/1440, axe at 390/1440, zero overflow, Escape focus."
+    },
+    {
+      "id": "G-05",
+      "requirement": "Account lifecycle and session expiry",
+      "status": "PASS",
+      "evidence": "Fresh integration session/password tests and Playwright logout cross-tab test."
+    },
+    {
+      "id": "G-06",
+      "requirement": "Administrator controls and authorization",
+      "status": "PASS",
+      "evidence": "Fresh integration permission lifecycle, credit admin and active-session tests."
+    },
+    {
+      "id": "G-07",
+      "requirement": "Recording playback, decisions and replay",
+      "status": "PASS",
+      "evidence": "Fresh Playwright upload/capture/export/report; deep replay script not re-run this cycle."
+    },
+    {
+      "id": "G-08",
+      "requirement": "Device and HTTPS gateway software handling",
+      "status": "BLOCKED",
+      "evidence": "No physical device or authorized HLS gateway in this run; prior controlled evidence retained separately."
+    },
+    {
+      "id": "G-09",
+      "requirement": "Calibration, assistant and monitoring controls",
+      "status": "PASS",
+      "evidence": "Fresh Playwright assistant tests at 390/1363; vitest agent/session/signals tests."
+    },
+    {
+      "id": "G-10",
+      "requirement": "Interval scoring and downloadable reports",
+      "status": "PASS",
+      "evidence": "Fresh Playwright TXT/CSV/JSON/print downloads and report reconciliation; new impact section included."
+    },
+    {
+      "id": "G-11",
+      "requirement": "Notification preferences and provider failure handling",
+      "status": "PASS",
+      "evidence": "Fresh integration provider-double and outbox tests; real delivery remains blocked under G-19."
+    },
+    {
+      "id": "G-12",
+      "requirement": "Build, type check, lint and regression suite",
+      "status": "PASS",
+      "evidence": "Fresh: ruff clean; pytest 136 passed; prettier clean; vitest 52 passed; tsc/build succeeded."
+    },
+    {
+      "id": "G-13",
+      "requirement": "Repeatable local browser journeys",
+      "status": "PASS",
+      "evidence": "Fresh Playwright product suite 15 passed Chromium, workers=1, viewports 320-1440."
+    },
+    {
+      "id": "G-14",
+      "requirement": "Server provider connectivity",
+      "status": "NOT RUN",
+      "evidence": "Real NVIDIA/AssemblyAI/Meko calls not repeated this cycle to avoid unapproved spend; historical pass not counted fresh."
+    },
+    {
+      "id": "G-15",
+      "requirement": "Free Render revision and live guest browser",
+      "status": "PASS",
+      "evidence": "Fresh curl /readyz returned ready after cold start on venturo.cv; candidate 77beba3 is local only and NOT deployed; live revision remains 2f9bc80."
+    },
+    {
+      "id": "G-16",
+      "requirement": "Live protected roles and mobile workflows",
+      "status": "BLOCKED",
+      "evidence": "No authorized live identities or physical mobile browser in this run."
+    },
+    {
+      "id": "G-17",
+      "requirement": "Physical device and plant CCTV reliability",
+      "status": "BLOCKED",
+      "evidence": "Critical: requires site camera, gateway, disconnect/reconnect and restart observations."
+    },
+    {
+      "id": "G-18",
+      "requirement": "Labeled plant defect accuracy",
+      "status": "BLOCKED",
+      "evidence": "Critical: no approved held-out plant shifts or confirmed fault labels."
+    },
+    {
+      "id": "G-19",
+      "requirement": "Email and audible alert delivery",
+      "status": "BLOCKED",
+      "evidence": "Critical: verified venturo.cv sending key and speaker receipt outstanding."
+    },
+    {
+      "id": "G-20",
+      "requirement": "Storage durability and disaster recovery",
+      "status": "BLOCKED",
+      "evidence": "Critical: Render free database expires 2027-01-16 12:49 UTC (not re-verified live this run); backup/restore and migration not authorized."
+    },
+    {
+      "id": "G-21",
+      "requirement": "Production security and privacy",
+      "status": "BLOCKED",
+      "evidence": "Critical: MFA, site isolation, distributed throttling, retention and independent review outstanding."
+    },
+    {
+      "id": "G-22",
+      "requirement": "Continuous unattended monitoring",
+      "status": "BLOCKED",
+      "evidence": "Critical: monitoring remains browser-tab based; product does not claim otherwise."
+    },
+    {
+      "id": "G-23",
+      "requirement": "Concurrent capacity and sustained performance",
+      "status": "NOT RUN",
+      "evidence": "No authorized staging environment; production load testing prohibited."
+    },
+    {
+      "id": "G-24",
+      "requirement": "Cross-shift memory and decision trace",
+      "status": "BLOCKED",
+      "evidence": "Live Meko reconciliation not repeated this cycle; historical December 18 evidence is not treated as fresh."
+    },
+    {
+      "id": "G-25",
+      "requirement": "Submission evidence and eligibility",
+      "status": "BLOCKED",
+      "evidence": "Official FORGE rules re-verified 2026-12-21 (Phase 1 16 Dec-29 Jan; Phase 2 5-14 Feb; Track 06). Reuse eligibility for pre-existing ContextCon work remains an organizer question; no submission published."
+    }
+  ]
+}

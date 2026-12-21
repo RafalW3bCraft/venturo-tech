@@ -1,0 +1,34 @@
+# Journey ledger J01–J20
+
+Columns separate required behaviour, interactive browser (Claude-controlled),
+committed Playwright, Kane CLI, API integration, external provider and physical
+hardware so a blocked layer cannot be hidden by another passing layer.
+Statuses use PASS / FAIL / BLOCKED / NOT RUN / DEFERRED.
+
+| ID | Required behaviour | Interactive browser | Playwright | Kane | API | External provider | Hardware | Notes / evidence |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| J01 | Signed-out entry, protected deep links, registration, login, return destination | PASS | PASS | PASS | PASS | N/A | N/A | `workflows.spec.ts` navigation at 4 widths; Kane signed-out session `f183ba55` returned `/account?next=inspect`. |
+| J02 | Profile, password, sessions, end-others, logout, cross-tab expiry | PASS | PASS | NOT RUN | PASS | N/A | N/A | `test_sessions_and_redaction`, `test_password_rotation_and_identity_guard`, cross-tab logout Playwright. |
+| J03 | Empty overview, saved observations, isolation, retry | PASS | PASS | NOT RUN | PASS | N/A | N/A | Overview empty/retry Playwright; history isolation integration. |
+| J04 | Local recording picker, play, capture, export, replace/disconnect | PASS | PASS | NOT RUN | PASS | N/A | N/A | `impact.spec.ts` uploads `capping.webm`, captures and reconciles download; deeper replay script retained but not re-run. |
+| J05 | Webcam selection, grant, deny, busy, unplug, switch | NOT RUN | NOT RUN | NOT RUN | N/A | N/A | BLOCKED | No physical camera in this run; prior software-only evidence is historical. |
+| J06 | HTTPS HLS gateway, invalid input, blocked playback, disconnect, switch | NOT RUN | NOT RUN | NOT RUN | N/A | BLOCKED | BLOCKED | No authorized gateway in this run; hls.js code unchanged. |
+| J07 | Region, threshold, calibrate, reset, invalid values | PASS | PASS | NOT RUN | PASS | N/A | N/A | Assistant threshold confirm/cancel at 390/1363; agent/session vitest. |
+| J08 | Motion, low motion, pause, restart, glare, dark, obstruction, frozen frames | PASS | PASS | NOT RUN | PASS | N/A | BLOCKED | Unit tests for signals/session/watch and assistant low-motion flow; real plant footage blocked. |
+| J09 | Capture, acknowledge, replay, review, correct, duplicate click | PASS | PASS | NOT RUN | PASS | NOT RUN | N/A | Capture/export/report Playwright; review boundary integration; live Meko write not repeated. |
+| J10 | Assistant propose, confirm, cancel, reminders, voice, stop, clear | PASS | PASS | NOT RUN | PASS | N/A | N/A | `assistant.spec.ts` two widths and reminder/speech tests. |
+| J11 | Local guidance, NVIDIA text/image, decline upload, malformed/timeout/quota | PASS | PASS | NOT RUN | PASS | NOT RUN | N/A | Provider doubles in integration; no real provider call this cycle. |
+| J12 | Shift A approval, Shift B recall, no match, failed write, site isolation | NOT RUN | NOT RUN | NOT RUN | PASS | BLOCKED | N/A | Provider-double tests pass; live Meko reconciliation not repeated. |
+| J13 | Viewer credits, daily refill, extra requests, admin approve/decline, concurrency | PASS | PASS | NOT RUN | PASS | N/A | N/A | Credit integration tests and viewer credit Playwright. |
+| J14 | Notification prefs, verification code, opt-out, voice, cooldown, delivery failure | PASS | NOT RUN | NOT RUN | PASS | BLOCKED | BLOCKED | Local outbox double tests; real email domain key and speaker receipt outstanding. |
+| J15 | Admin sign-in, roles, suspend/restore, audit, restricted links | PASS | NOT RUN | NOT RUN | PASS | N/A | N/A | `test_permission_lifecycle`, active-session desk test. |
+| J16 | Confirm interruption, exclude break, rate/currency/basis, overlap, unknown, timezone, correction | PASS | PASS | PASS* | PASS | N/A | N/A | New `cost.ts`, `costs.py`, `CostPanel.tsx`; 8 Python + 7 Vitest + Playwright impact test; Kane signed-out pass and impact rerun recorded. |
+| J17 | Summary, TXT/CSV/JSON/print, handover to second reviewer | PASS | PASS | NOT RUN | PASS | BLOCKED | N/A | TXT report contents reconciled; CSV/JSON/print in assistant spec; cross-user handover still export/Meko only. |
+| J18 | Reload during save, offline, restart, DB unavailable, double click, recovery | PASS | PASS | NOT RUN | PASS | N/A | N/A | Failed session lookup/identity tests; reload reopens saved revision; DB outage not fault-injected. |
+| J19 | Keyboard, zoom, axe, narrow/wide, language switch, speech | PASS | PASS | NOT RUN | N/A | N/A | N/A | Axe 0 violations at 390/1440; 320–1440 overflow; Hindi/Tamil DEFERRED. |
+| J20 | Clean first-time judge journey with unseen media and second reviewer | NOT RUN | NOT RUN | NOT RUN | N/A | BLOCKED | BLOCKED | No unseen authorized plant footage; local journey passed with bundled licensed clip only. |
+
+\* Kane impact objective: the signed-out objective passed; the first cost
+objective failed on an agent misstep that exposed a full-shift default (fixed),
+and the corrected objective result is in `docs/forge-2027/kane/impact.md`.
+Playwright and API tests remain the authoritative cost reconciliation evidence.

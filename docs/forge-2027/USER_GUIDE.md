@@ -1,0 +1,48 @@
+# User guide
+
+## Sign in and open the desk
+
+1. Open `/account`. Create an account with an email and passphrase (15–128
+   characters) or sign in. Protected links such as `/inspect` redirect to
+   `/account?next=inspect` and return you to the desk after sign-in.
+2. The overview at `/dashboard` lists your own recent observations and links to
+   Recording, Device camera and Network CCTV sources.
+
+## Inspect a source
+
+1. Choose **Recording** and **Browse files** for a local MP4/WebM/MOV, or
+   **Camera** and **Connect camera** (allow permission), or **Network CCTV**
+   with a credential-free HTTPS HLS address.
+2. Select the full or centre region and a change threshold. Play normal motion
+   before calibrating. The assistant can propose threshold, calibration,
+   source and watch changes; nothing changes until **Confirm change**.
+3. Capture decisions manually or every two seconds. Each decision stores media
+   time, measurements, threshold, reviewer and source. **Replay frame** returns
+   to the recorded media time while that recording remains attached.
+4. Review flags against the original footage. **Record locally** stores a human
+   label in the tab; **Review selected decision** sends bounded measurements to
+   configured cloud providers and **Approve and save to Meko** is a separate
+   explicit action.
+
+## Record confirmed interruption and direct cost
+
+1. In **Confirmed interruption & impact**, name the shift and set the shift
+   start and end (second precision supported).
+2. Choose **Add interruption** and enter start, end, status (**Confirmed**,
+   **Suspected** or **Dismissed**) and a short label. New rows require an
+   explicit end before saving; they never default to the full shift.
+3. Choose **Add planned break** and enter its start and end.
+4. Enter **Cost rate per minute** (blank = unknown), **Currency** and **Rate
+   basis** (required whenever a rate is entered). A zero rate is valid.
+5. Review the live figures: confirmed interval union, planned breaks excluded,
+   eligible confirmed time, suspected time (not counted) and estimated direct
+   cost.
+6. Choose **Save shift record**. The status shows the saved revision. Saving
+   unchanged data does not create another revision; editing and saving the same
+   record adds a revision and keeps history.
+7. **Export report** downloads a TXT shift report containing decisions and the
+   confirmed interruption/cost section. The print view includes the same impact
+   record. Saved shift records can be reopened from the list under the form.
+
+Only your own saved records are listed and readable. The cost is an estimated
+direct cost from your inputs; opportunity cost and savings are not calculated.

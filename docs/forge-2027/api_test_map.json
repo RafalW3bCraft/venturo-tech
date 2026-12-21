@@ -1,0 +1,135 @@
+{
+  "GET /": [
+    "frontend/tests/product/workflows.spec.ts::Production navigation and accessibility 320",
+    "tests/integration/test_workspace.py::test_signed_out_pages_require_an_account"
+  ],
+  "GET /account": [
+    "tests/integration/test_workspace.py::test_signed_out_pages_require_an_account",
+    "frontend/tests/product/workflows.spec.ts::A sign-in is required before assistant access and logout closes other tabs"
+  ],
+  "GET /admin": [
+    "tests/integration/test_workspace.py::test_signed_out_pages_require_an_account"
+  ],
+  "GET /dashboard": [
+    "tests/integration/test_workspace.py::test_signed_out_pages_require_an_account",
+    "frontend/tests/product/workflows.spec.ts::Overview recovers after failure and never invents history"
+  ],
+  "GET /inspect": [
+    "tests/integration/test_workspace.py::test_signed_out_pages_require_an_account",
+    "frontend/tests/product/workflows.spec.ts::A failed identity check never mounts the desk"
+  ],
+  "GET /favicon.svg": [
+    "tests/integration/test_inspection.py::test_production_excludes_simulation_and_sample_sources"
+  ],
+  "GET /readyz": [
+    "scripts/venturo_journeys.py"
+  ],
+  "GET /api/v1/providers": [
+    "tests/integration/test_workspace.py::test_provider_boundaries"
+  ],
+  "POST /api/v1/review": [
+    "tests/integration/test_inspection.py::test_protect_cloud_and_reject_extra_data",
+    "tests/integration/test_workspace.py::test_operator_review_boundaries"
+  ],
+  "POST /api/work/assist": [
+    "tests/integration/test_workspace.py::test_agent_context_and_proposals"
+  ],
+  "GET /api/work/audit": [
+    "tests/integration/test_workspace.py::test_permission_lifecycle"
+  ],
+  "POST /api/work/costs/calculate": [
+    "tests/integration/test_costs.py::test_calculate_and_validation"
+  ],
+  "POST /api/work/costs/shifts": [
+    "tests/integration/test_costs.py::test_save_idempotency_revisions_and_isolation",
+    "tests/integration/test_costs.py::test_revision_history_is_recorded"
+  ],
+  "GET /api/work/costs/shifts": [
+    "tests/integration/test_costs.py::test_save_idempotency_revisions_and_isolation"
+  ],
+  "GET /api/work/costs/shifts/{rid}": [
+    "tests/integration/test_costs.py::test_save_idempotency_revisions_and_isolation"
+  ],
+  "GET /api/work/credits": [
+    "tests/integration/test_workspace.py::test_credit_lease_and_midnight"
+  ],
+  "POST /api/work/credits/assist": [
+    "tests/integration/test_workspace.py::test_credit_failed_provider_and_replay"
+  ],
+  "POST /api/work/credits/requests": [
+    "tests/integration/test_workspace.py::test_credit_admin_and_extra_order"
+  ],
+  "GET /api/work/credits/requests": [
+    "tests/integration/test_workspace.py::test_credit_admin_and_extra_order"
+  ],
+  "POST /api/work/credits/requests/{rid}": [
+    "tests/integration/test_workspace.py::test_racing_approvals_and_reservations"
+  ],
+  "POST /api/work/dictation": [
+    "tests/integration/test_workspace.py::test_dictation_is_opt_in_and_role_limited"
+  ],
+  "POST /api/work/end-others": [
+    "tests/integration/test_workspace.py::test_sessions_and_redaction"
+  ],
+  "POST /api/work/event": [
+    "tests/integration/test_workspace.py::test_email_challenge_alert_rate_and_isolation"
+  ],
+  "GET /api/work/events": [
+    "tests/integration/test_workspace.py::test_email_challenge_alert_rate_and_isolation",
+    "tests/integration/test_workspace.py::test_hosted_session_and_history_exclude_old_samples"
+  ],
+  "POST /api/work/events/clear": [
+    "tests/integration/test_workspace.py::test_private_presets_and_clear_history"
+  ],
+  "POST /api/work/login": [
+    "tests/integration/test_workspace.py::test_permission_lifecycle"
+  ],
+  "POST /api/work/logout": [
+    "tests/integration/test_workspace.py::test_sessions_and_redaction"
+  ],
+  "GET /api/work/me": [
+    "tests/integration/test_workspace.py::test_permission_lifecycle"
+  ],
+  "POST /api/work/password": [
+    "tests/integration/test_workspace.py::test_password_rotation_and_identity_guard"
+  ],
+  "POST /api/work/preferences": [
+    "tests/integration/test_workspace.py::test_email_challenge_alert_rate_and_isolation"
+  ],
+  "GET /api/work/presets": [
+    "tests/integration/test_workspace.py::test_private_presets_and_clear_history"
+  ],
+  "POST /api/work/presets": [
+    "tests/integration/test_workspace.py::test_private_presets_and_clear_history"
+  ],
+  "POST /api/work/presets/{pid}/remove": [
+    "tests/integration/test_workspace.py::test_private_presets_and_clear_history"
+  ],
+  "POST /api/work/register": [
+    "tests/integration/test_workspace.py::test_permission_lifecycle"
+  ],
+  "POST /api/work/review": [
+    "tests/integration/test_workspace.py::test_operator_review_boundaries"
+  ],
+  "GET /api/work/session": [
+    "tests/integration/test_workspace.py::test_desk_requires_an_active_session"
+  ],
+  "GET /api/work/sessions": [
+    "tests/integration/test_workspace.py::test_sessions_and_redaction"
+  ],
+  "GET /api/work/users": [
+    "tests/integration/test_workspace.py::test_permission_lifecycle"
+  ],
+  "POST /api/work/users/{uid}": [
+    "tests/integration/test_workspace.py::test_permission_lifecycle"
+  ],
+  "POST /api/work/verify": [
+    "tests/integration/test_workspace.py::test_email_challenge_alert_rate_and_isolation"
+  ],
+  "POST /api/work/verify-request": [
+    "tests/integration/test_workspace.py::test_email_challenge_alert_rate_and_isolation"
+  ],
+  "POST /api/work/voice": [
+    "tests/integration/test_workspace.py::test_provider_boundaries"
+  ]
+}

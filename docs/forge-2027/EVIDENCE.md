@@ -1,0 +1,88 @@
+# Evidence index
+
+All evidence below was produced in this session on the isolated worktree
+`forge-2027/industrial-intelligence`. Raw traces and browser profiles remain
+private under `/tmp` and Playwright `test-results/`; no private media, secrets,
+cookies or production sessions are included.
+
+## Environment
+
+| Capability | Version / path | Smoke result | Fallback |
+| --- | --- | --- | --- |
+| OS / shell | Debian Linux, bash | — | — |
+| Python | 3.13.5 in `.venv` | imports fastapi, psycopg, cv2, pytest | Node/py tests |
+| Node / npm | 22.24.0 / npm | `npm ci` not needed (node_modules present), build succeeded | — |
+| PostgreSQL | 17.12 disposable container `tc-test-pg` on 127.0.0.1:55432 | 45+ integration tests passed | unit tests without DB |
+| Ruff | in `.venv` | `python -m ruff check backend/api` → All checks passed | — |
+| Vitest | 3.2.7 | 52 passed (10 files) | — |
+| Playwright | 1.55 / Chromium 1259 | 15 product tests passed | Python scripts |
+| Kane CLI | 0.10.20, authenticated `rafalw3bcraft` | signed-out objective passed; impact objectives recorded | Playwright |
+| ECC | `ecc-universal@2.2.3` full profile, `claude-project`, `--no-hooks` | 977 managed files in worktree `.claude` (git-excluded); current session cannot hot-load skills → direct work fallback | Direct execution |
+| GitHub CLI | authenticated `RafalW3bCraft` | repo metadata read; no push | — |
+| Docker | client 26.1.5, daemon reachable (`docker ps`) | container image build NOT RUN | Local uvicorn |
+| FFmpeg | system ffmpeg present | used by Playwright assistant fixture generation | — |
+
+## Fresh commands and results
+
+```text
+python -m ruff check backend/api
+  → All checks passed!
+
+python -m pytest tests/unit tests/integration/test_workspace.py \
+  tests/integration/test_inspection.py tests/integration/test_costs.py -q
+  → 136 passed, 1 warning (StarletteDeprecationWarning)
+
+(cd frontend && npm run format:check)
+  → All matched files use Prettier code style!
+
+(cd frontend && npm test)
+  → Test Files 10 passed (10); Tests 52 passed (52)
+
+(cd frontend && npm run build)
+  → tsc -b + vite build succeeded (hls chunk size warning only)
+
+(cd frontend && TEST_DATABASE_URL=... npx playwright test)
+  → 15 passed (2.0m), Chromium, workers=1, viewports 320/390/768/1363/1440
+    (impact spec re-run after the default-interval fix: 1 passed)
+
+kane-cli run --headless "<signed-out objective>" --agent
+  → run_end status passed, result_code 100, session f183ba55-b32d-479c-9b75-8fd178291be6
+    destination http://127.0.0.1:8127/account?next=inspect
+```
+
+## Cost reconciliation evidence
+
+- Deterministic unit test (Python and TypeScript): confirmed 10–40s and
+  30–70s with planned break 50–60s → union 60s, break excluded 10s, eligible
+  50s, estimated cost 50000 minor units (₹500.00) at 60000 minor units/min.
+- API integration: calculate and save return the same values; duplicate save
+  keeps revision 1; changed rate 70000 → revision 2, 58333 minor units;
+  cross-account GET returns 404 and list is empty.
+- Browser: `frontend/tests/product/impact.spec.ts` fills the desk form via
+  accessible controls, checks live UI values, saves, reads `/api/work/costs/shifts`
+  with the browser session, downloads the TXT report and asserts the impact
+  section, reloads and reopens revision 2, checks missing rate Unknown and zero
+  rate ₹0.00, and verifies a second account cannot see the record.
+- Kane: `docs/forge-2027/kane/signed-out.md` (passed) and
+  `docs/forge-2027/kane/impact.md` (failed run 1 exposed full-shift default;
+  fix applied; rerun recorded).
+
+## Live checks (read-only)
+
+- `https://venturo.cv/readyz`: first request timed out at 20s during free-plan
+  cold start; second returned `{"ready":true}`.
+- Live deployment remains the December 19 revision `2f9bc80`; candidate
+  `77beba3` was not pushed or deployed.
+- No production database, provider account, email, DNS, funds or load tests
+  were used.
+
+## Known failures and exclusions
+
+- Legacy optional live AMD probes require `.env` credentials and are outside
+  the hosted product; excluded from this run (not counted as pass or fail).
+- Kane impact run 1 failed due to an agent misstep and a UI default that made a
+  new interruption cover the whole shift; the default was fixed to require an
+  explicit end time.
+- Real provider connectivity, live Meko recall, physical camera/HLS, email and
+  audible delivery, Render backup/migration, staging load, security review and
+  unseen plant footage remain BLOCKED or NOT RUN as recorded in the ledger.
