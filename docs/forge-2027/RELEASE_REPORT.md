@@ -31,7 +31,7 @@
   (Chromium; 320–1440; axe 0 violations at 390/1440). Impact spec rerun after
   default fix: passed.
 - Kane signed-out objective: passed (`run_end`, session `f183ba55`).
-- Coverage: see [COVERAGE.md](COVERAGE.md) (16/23 applicable requirements PASS;
+- Coverage: see [COVERAGE.md](COVERAGE.md) (15/23 applicable requirements PASS, 6/6 technical tasks PASS;
   remaining BLOCKED/NOT RUN/DEFERRED are external or unrun layers).
 - Production container: `docker build` succeeded; smoke on port 8128 with
   disposable PostgreSQL returned `/readyz` 200, excluded `/api/v1/scenarios`,
