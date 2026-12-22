@@ -34,6 +34,17 @@ docker build -t venturo-forge-2027:local .   # succeeded; container smoke passed
   external (Render migration, physical camera/HLS, email/speaker, live
   identities, labeled footage, security review) or deferred (Hindi/Tamil).
 
+## Seven-round ECC audit/fix loop · Round 3 complete
+
+- Backup/restore rehearsal passed on a separate disposable schema
+  (`scripts/db_rehearsal.py`); restored data supports sign-in and identical
+  cost values. R-23 note updated; the authorized Render migration before
+  2027-01-16 12:49 UTC is still outstanding.
+- Optional administrator TOTP (`VENTURO_ADMIN_TOTP_SECRET`) added with an
+  integration test; Python tests now 144.
+- Kane objective not re-run this round: it passed in rounds 1–2 and this
+  round changed no code on its path (admin-branch/env-gated options only).
+
 ## Seven-round ECC audit/fix loop · Round 2 complete
 
 - Added optional production controls: `VENTURO_REQUIRE_MFA` enforcement and

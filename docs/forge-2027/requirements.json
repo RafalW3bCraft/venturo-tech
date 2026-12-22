@@ -1025,22 +1025,23 @@
       "dependencies": [],
       "test_ids": [],
       "status": "BLOCKED",
-      "result": "No Render credentials in this run; expiry date not re-verified live. Procedure and owner checklist documented.",
+      "result": "Local backup/restore rehearsal PASSED on a separate disposable schema (scripts/db_rehearsal.py): member, session, preset, observation and shift cost record with two revisions dumped and restored; restored data supports sign-in and returns identical values (revision 2, 50 eligible seconds, \u20b9583.33 at the revised rate). The authorized Render backup/migration before 2027-01-16 12:49 UTC remains outstanding (no Render credentials).",
       "environment": "Debian Linux; Python 3.13.5 (.venv); Node 22.24.0; disposable PostgreSQL 17.12 at 127.0.0.1:55432; Playwright 1.55 Chromium 1259; kane-cli 0.10.20",
       "revision": "77beba37429fbcf2660f0cf3f3a247bda1b924b0",
       "evidence_refs": [
         "docs/forge-2027/OPERATIONS.md",
-        "docs/contextcon/VERIFICATION.md"
+        "docs/contextcon/VERIFICATION.md",
+        "scripts/db_rehearsal.py"
       ],
       "remaining_risk": "Data loss if database expires before migration.",
       "owner": "Account holder / Render admin",
-      "next_action": "Export Render backup before 2027-01-16 12:49 UTC and rehearse restore on a separate database.",
+      "next_action": "Account holder runs the same rehearsal against an authorized Render backup before 2027-01-16 12:49 UTC.",
       "layers": {
         "required_behavior": "BLOCKED",
         "browser_interactive": "NOT RUN",
         "playwright": "NOT RUN",
         "kane": "NOT RUN",
-        "api": "NOT RUN",
+        "api": "PASS",
         "external_provider": "NOT RUN",
         "hardware": "NOT RUN"
       }
@@ -1064,16 +1065,17 @@
       ],
       "dependencies": [],
       "test_ids": [
-        "tests/integration/test_workspace.py::test_optional_mfa_enforcement_and_retention"
+        "tests/integration/test_workspace.py::test_optional_mfa_enforcement_and_retention",
+        "tests/integration/test_workspace.py::test_admin_totp_option"
       ],
       "status": "BLOCKED",
-      "result": "Optional TOTP MFA with one-time recovery codes (R-27), shared PostgreSQL rate limiting (R-28), optional MFA enforcement (VENTURO_REQUIRE_MFA) and optional retention pruning (VENTURO_RETENTION_DAYS) are implemented and tested. Independent security review, admin MFA and edge-level rate limiting remain outstanding; gate 21 stays BLOCKED.",
+      "result": "Optional TOTP MFA with one-time recovery codes (R-27), shared PostgreSQL rate limiting (R-28), optional MFA enforcement (VENTURO_REQUIRE_MFA), optional retention pruning (VENTURO_RETENTION_DAYS) and optional administrator TOTP (VENTURO_ADMIN_TOTP_SECRET) are implemented and tested. Edge-level rate limiting and independent security review remain outstanding; gate 21 stays BLOCKED.",
       "environment": "Debian Linux; Python 3.13.5 (.venv); Node 22.24.0; disposable PostgreSQL 17.12 at 127.0.0.1:55432; Playwright 1.55 Chromium 1259; kane-cli 0.10.20",
       "revision": "77beba37429fbcf2660f0cf3f3a247bda1b924b0",
       "evidence_refs": [
         "docs/contextcon/VERIFICATION.md"
       ],
-      "remaining_risk": "Production gate 21 remains open: admin MFA, edge-level rate limiting and independent review.",
+      "remaining_risk": "Production gate 21 remains open: edge rate limiting and independent review.",
       "owner": "Venturo engineering / independent reviewer",
       "next_action": "Schedule independent review before industrial deployment.",
       "layers": {
@@ -1654,6 +1656,54 @@
       "remaining_risk": "Controls are optional and unexercised in the pilot; independent review still required.",
       "owner": "Venturo engineering",
       "next_action": "Round 3: review remaining residuals, continue browser/device coverage, keep suites green.",
+      "layers": {
+        "required_behavior": "PASS",
+        "browser_interactive": "NOT RUN",
+        "playwright": "PASS",
+        "kane": "NOT RUN",
+        "api": "PASS",
+        "external_provider": "N/A",
+        "hardware": "N/A"
+      }
+    },
+    {
+      "id": "T-11",
+      "kind": "task",
+      "user_role": "Operations owner",
+      "job": "Round 3 of seven: database backup/restore rehearsal and administrator TOTP option.",
+      "observed_problem": "Gate 20 required a restore rehearsal before relying on saved data; gate 21 listed admin MFA.",
+      "evidence": "scripts/db_rehearsal.py run passed (dump rows, separate-schema restore, sign-in and value verification); VENTURO_ADMIN_TOTP_SECRET integration test passed.",
+      "priority": "P0",
+      "expected_outcome": "Restoration procedure proven on disposable infrastructure; administrator sign-in can require TOTP.",
+      "acceptance_checks": [
+        "Dump includes all vt_ tables",
+        "Restore into separate schema",
+        "Login and cost values identical",
+        "Admin TOTP enforced when configured"
+      ],
+      "paths": [
+        "scripts/db_rehearsal.py",
+        "backend/api/workspace.py"
+      ],
+      "dependencies": [
+        "R-23",
+        "R-24"
+      ],
+      "test_ids": [
+        "tests/integration/test_workspace.py::test_admin_totp_option"
+      ],
+      "status": "PASS",
+      "result": "Fresh rehearsal output recorded; 144 Python tests passed.",
+      "environment": "Debian Linux; Python 3.13.5; disposable PostgreSQL 17.12",
+      "revision": "c1ff1c5",
+      "evidence_refs": [
+        "scripts/db_rehearsal.py",
+        "docs/forge-2027/EVIDENCE.md",
+        "docs/forge-2027/OPERATIONS.md"
+      ],
+      "remaining_risk": "Render-side backup/migration still requires account-holder authorization; independent review outstanding.",
+      "owner": "Venturo engineering",
+      "next_action": "Round 4: continue residuals and keep suites green.",
       "layers": {
         "required_behavior": "PASS",
         "browser_interactive": "NOT RUN",

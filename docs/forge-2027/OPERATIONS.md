@@ -64,6 +64,17 @@ Owner: Render account holder. Required before 2027-01-16 12:49 UTC.
 5. Record rehearsal date, operator, checksum, row counts and rollback result in
    this file before relying on saved data.
 
+### Local rehearsal performed (2026-12-21, round 3)
+
+`python scripts/db_rehearsal.py` against the disposable PostgreSQL proved the
+procedure end to end: a source schema with a member, session, preset, saved
+observation and shift cost record (two revisions) was dumped, restored into a
+separate empty schema, and the restored data supported sign-in and returned
+identical values (revision 2, 50 eligible seconds, ₹583.33). The authorized
+Render backup/migration before 2027-01-16 12:49 UTC remains outstanding.
+`VENTURO_ADMIN_TOTP_SECRET` (base32) optionally requires a TOTP code for the
+administrator sign-in.
+
 No production database was read, written or overwritten in this cycle.
 
 ## Release and rollback

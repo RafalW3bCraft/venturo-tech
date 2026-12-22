@@ -383,9 +383,16 @@ def login(data: Login, response: Response):
     with database() as db:
         if data.email == owner():
             expected = os.getenv("VENTURO_ADMIN_PASSWORD", "")
+            admin_totp = os.getenv("VENTURO_ADMIN_TOTP_SECRET", "")
             if len(expected) >= 24 and secrets.compare_digest(
                 secret.encode(), expected.encode()
             ):
+                if admin_totp and not totp_valid(
+                    admin_totp, (data.code or "").strip()
+                ):
+                    raise HTTPException(
+                        401, "Authenticator code required or invalid."
+                    )
                 u = db.execute(
                     """insert into vt_users(email,role) values (%s,'admin')
                   on conflict (email) do update set role='admin',verifier=NULL,enabled=true

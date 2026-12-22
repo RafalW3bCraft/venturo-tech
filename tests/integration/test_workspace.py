@@ -848,3 +848,22 @@ def test_optional_mfa_enforcement_and_retention(clients, monkeypatch):
             for row in db.execute("select id from vt_events where uid=%s", (uid,)).fetchall()
         }
     assert stale not in remaining and fresh in remaining
+
+
+def test_admin_totp_option(clients, monkeypatch):
+    _u, a = clients
+    login_admin(a)
+    secret = secrets.token_hex(10)
+    encoded = __import__("base64").b32encode(bytes.fromhex(secret)).decode().rstrip("=")
+    monkeypatch.setenv("VENTURO_ADMIN_TOTP_SECRET", encoded)
+    # After enabling, the administrator also needs a valid code.
+    assert a.post("/api/work/login", json={
+        "email": "owner@example.invalid",
+        "password": os.environ["VENTURO_ADMIN_PASSWORD"],
+    }).status_code == 401
+    signed = a.post("/api/work/login", json={
+        "email": "owner@example.invalid",
+        "password": os.environ["VENTURO_ADMIN_PASSWORD"],
+        "code": ws.totp_code(encoded),
+    })
+    assert signed.status_code == 200 and signed.json()["role"] == "admin"

@@ -61,6 +61,21 @@ kane-cli run --headless "<signed-out objective>" --agent
 | Assistant no-source guard | `73f4f606-38ad-45cd-99d8-e491256923e5` | First run failed (objective design); rerun PASSED (`run_end`, 117.1s); re-verified after MFA/throttle changes PASSED (`run_end`, 256.9s, session `45f50f1d`); re-verified after recovery codes PASSED (`run_end`, 147.8s, session `52d7bd4a-49cc-42ee-b067-6ae767039d98`) |
 | Disabled alert controls without a source | `743acfaa-8c4e-45e5-8e47-40f955f54004` | PASS (`run_end`) |
 
+## Round 3 backup/restore rehearsal
+
+```text
+TEST_DATABASE_URL=<disposable> python scripts/db_rehearsal.py
+  → dumped rows: vt_users 1, vt_sessions 1, vt_presets 1, vt_events 1,
+    vt_shift_costs 1, vt_shift_cost_revisions 2, vt_throttle 4
+  → restore verification: login ok, records 1, revision 2,
+    eligible_seconds 50, estimated_cost_minor 58333, presets 1, events 1
+  → REHEARSAL OK (separate schema, disposable database only)
+```
+
+Administrator TOTP option (`VENTURO_ADMIN_TOTP_SECRET`) covered by
+`test_admin_totp_option`: admin sign-in is refused without a code and
+succeeds with a valid one.
+
 ## Round 2 production controls
 
 - `VENTURO_REQUIRE_MFA=1`: unenrolled members are blocked from workspace
