@@ -1,6 +1,7 @@
 """Single-site pilot identity, permissions and short-lived session management."""
 
 import base64
+import binascii
 import hashlib
 import hmac
 import os
@@ -23,6 +24,7 @@ from .inspection import nim_key
 auth_router = APIRouter(prefix="/api/work")
 router = APIRouter(prefix="/api/work")
 initialized = False
+retention_checked = 0.0
 lock = threading.Lock()
 costly = threading.BoundedSemaphore(2)
 limits = {}
@@ -91,6 +93,14 @@ CREATE TABLE IF NOT EXISTS vt_mfa_recovery (
  uid bigint not null references vt_users(id) on delete cascade,
  code_hash text not null, used timestamptz, created timestamptz not null default now());
 CREATE INDEX IF NOT EXISTS vt_mfa_recovery_owner ON vt_mfa_recovery(uid, used);
+CREATE TABLE IF NOT EXISTS vt_outbox (
+ id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+ uid bigint references vt_users(id) on delete cascade,
+ address text not null, subject text not null, body text not null,
+ created timestamptz not null default now());
+CREATE INDEX IF NOT EXISTS vt_outbox_owner ON vt_outbox(uid, id DESC);
+CREATE TABLE IF NOT EXISTS vt_admin_state (
+ key text primary key, value bigint not null);
 """
 
 
@@ -110,6 +120,13 @@ def database():
                         apply_retention(db)
                         db.commit()
                         initialized = True
+                        globals()["retention_checked"] = time.monotonic()
+            elif time.monotonic() - retention_checked > 3600:
+                with lock:
+                    if time.monotonic() - retention_checked > 3600:
+                        apply_retention(db)
+                        db.commit()
+                        globals()["retention_checked"] = time.monotonic()
             yield db
     except psycopg.Error:
         raise HTTPException(
@@ -125,18 +142,25 @@ def apply_retention(db):
     records and revisions are business evidence and are never pruned here.
     """
     days = os.getenv("VENTURO_RETENTION_DAYS", "")
-    if not days.isdigit() or int(days) <= 0:
+    if not (days.isascii() and days.isdigit()) or int(days) <= 0:
         return
     span = str(int(days)) + " days"
-    for table, column in (
-        ("vt_events", "created"),
-        ("vt_audit", "created"),
-        ("vt_throttle", "window_end"),
-    ):
+    for table, column in (("vt_events", "created"), ("vt_throttle", "window_end")):
         db.execute(
             f"delete from {table} where {column} < now() - %s::interval",
             (span,),
         )
+    # Security audit history keeps at least a 90-day floor and can use its
+    # own window via VENTURO_AUDIT_RETENTION_DAYS.
+    audit_days = os.getenv("VENTURO_AUDIT_RETENTION_DAYS", "")
+    if audit_days.isascii() and audit_days.isdigit() and int(audit_days) > 0:
+        audit_span = max(90, int(audit_days))
+    else:
+        audit_span = max(90, int(days))
+    db.execute(
+        "delete from vt_audit where created < now() - %s::interval",
+        (str(audit_span) + " days",),
+    )
 
 
 def throttle(key, maximum, period=60):
@@ -194,6 +218,10 @@ def derive(password, salt):
 
 
 def mail_ready():
+    if os.getenv("VENTURO_MAIL_PROVIDER") == "local":
+        # Local capture is a development/test provider; deployments must set
+        # both variables explicitly and never in production.
+        return os.getenv("VENTURO_ALLOW_LOCAL_MAIL") == "1"
     if os.getenv("VENTURO_MAIL_PROVIDER") == "gmail":
         return all(
             os.getenv(k)
@@ -387,12 +415,28 @@ def login(data: Login, response: Response):
             if len(expected) >= 24 and secrets.compare_digest(
                 secret.encode(), expected.encode()
             ):
-                if admin_totp and not totp_valid(
-                    admin_totp, (data.code or "").strip()
-                ):
-                    raise HTTPException(
-                        401, "Authenticator code required or invalid."
-                    )
+                if admin_totp:
+                    try:
+                        step = totp_match(admin_totp, (data.code or "").strip())
+                    except (binascii.Error, ValueError):
+                        raise HTTPException(
+                            503, "Administrator two-factor is misconfigured."
+                        ) from None
+                    if step is None:
+                        raise HTTPException(
+                            401, "Authenticator code required or invalid."
+                        )
+                    fresh = db.execute(
+                        """insert into vt_admin_state(key,value) values('totp_step',%s)
+                        on conflict(key) do update set value=excluded.value
+                        where vt_admin_state.value < excluded.value
+                        returning value""",
+                        (step,),
+                    ).fetchone()
+                    if not fresh:
+                        raise HTTPException(
+                            401, "Authenticator code required or invalid."
+                        )
                 u = db.execute(
                     """insert into vt_users(email,role) values (%s,'admin')
                   on conflict (email) do update set role='admin',verifier=NULL,enabled=true

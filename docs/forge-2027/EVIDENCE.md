@@ -61,6 +61,19 @@ kane-cli run --headless "<signed-out objective>" --agent
 | Assistant no-source guard | `73f4f606-38ad-45cd-99d8-e491256923e5` | First run failed (objective design); rerun PASSED (`run_end`, 117.1s); re-verified after MFA/throttle changes PASSED (`run_end`, 256.9s, session `45f50f1d`); re-verified after recovery codes PASSED (`run_end`, 147.8s, session `52d7bd4a-49cc-42ee-b067-6ae767039d98`) |
 | Disabled alert controls without a source | `743acfaa-8c4e-45e5-8e47-40f955f54004` | PASS (`run_end`) |
 
+## Round 4 local mail capture and audit fixes
+
+- `test_local_mail_capture_verification_and_alert`: local provider requires
+  explicit opt-in; verification email captured; code verifies; alert opt-in
+  and a flagged observation place an alert message in the owner's outbox.
+- `frontend/tests/product/mail.spec.ts`: browser journey reads the local
+  capture mailbox via the session API, verifies the address, enables email
+  alerts, reloads to confirm persistence and disables alerts.
+- ECC round 4: rehearsal hardened (strict TEST_DATABASE_URL, explicit
+  search_path, current_schema assertions), admin TOTP replay blocked,
+  retention re-runs hourly with a 90-day audit floor, malformed admin secret
+  fails closed with 503.
+
 ## Round 3 backup/restore rehearsal
 
 ```text

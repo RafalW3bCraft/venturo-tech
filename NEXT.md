@@ -34,6 +34,17 @@ docker build -t venturo-forge-2027:local .   # succeeded; container smoke passed
   external (Render migration, physical camera/HLS, email/speaker, live
   identities, labeled footage, security review) or deferred (Hindi/Tamil).
 
+## Seven-round ECC audit/fix loop · Round 4 complete
+
+- Local mail capture provider added (explicit opt-in, owner-scoped outbox)
+  with integration and browser verification/opt-in journeys; real sending
+  domain and speaker checks remain BLOCKED (gate 19).
+- ECC round 4 (fastapi/database/security reviewers): 1 HIGH + 2 MEDIUM + 3
+  LOW findings, all fixed with tests (see AUDIT.md round 4).
+- Python tests now 145; browser suite 29 total (28 passed, 1 skipped demo).
+- Kane assistant guard objective rerun on the round-4 build and passed
+  (session `e6143746-1682-4c80-8696-9b7beddd76d4`).
+
 ## Seven-round ECC audit/fix loop · Round 3 complete
 
 - Backup/restore rehearsal passed on a separate disposable schema

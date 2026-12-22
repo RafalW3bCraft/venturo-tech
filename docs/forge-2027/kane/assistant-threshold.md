@@ -55,6 +55,12 @@
 - Result: `run_end` status `passed` on the round-2 build (MFA enforcement and
   retention options compiled in, default pilot behaviour unchanged).
 
+## Run 8 · passed in round 4
+
+- Session: `e6143746-1682-4c80-8696-9b7beddd76d4`
+- Result: `run_end` status `passed` on the round-4 build (local mail capture
+  opt-in and ECC round-4 fixes included).
+
 ## Rerun command (when Kane verification is available)
 
 ```sh

@@ -50,7 +50,7 @@ test("Recording review, replay, calibration and saved observation", async ({
     page.getByRole("heading", { name: "Email alerts" }),
   ).toBeVisible();
   await expect(
-    page.getByText("Email delivery needs a verified sender"),
+    page.getByText(/Verify .* before enabling alerts/),
   ).toBeVisible();
   expect(errors).toEqual([]);
 });

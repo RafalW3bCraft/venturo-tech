@@ -848,6 +848,20 @@ def test_optional_mfa_enforcement_and_retention(clients, monkeypatch):
             for row in db.execute("select id from vt_events where uid=%s", (uid,)).fetchall()
         }
     assert stale not in remaining and fresh in remaining
+    # Retention also re-runs periodically inside database() for long-lived processes.
+    with ws.database() as db:
+        db.execute(
+            """insert into vt_events(uid,source,signal,seconds,detail,delivery,created)
+            values(%s,'file','low light',1,'stale2','dashboard',now()-interval '40 days')""",
+            (uid,),
+        )
+    ws.retention_checked = 0.0
+    with ws.database() as db:
+        kept = db.execute(
+            "select count(*) as n from vt_events where uid=%s and detail='stale2'",
+            (uid,),
+        ).fetchone()["n"]
+    assert kept == 0
 
 
 def test_admin_totp_option(clients, monkeypatch):
@@ -861,9 +875,65 @@ def test_admin_totp_option(clients, monkeypatch):
         "email": "owner@example.invalid",
         "password": os.environ["VENTURO_ADMIN_PASSWORD"],
     }).status_code == 401
+    code = ws.totp_code(encoded)
     signed = a.post("/api/work/login", json={
         "email": "owner@example.invalid",
         "password": os.environ["VENTURO_ADMIN_PASSWORD"],
-        "code": ws.totp_code(encoded),
+        "code": code,
     })
     assert signed.status_code == 200 and signed.json()["role"] == "admin"
+    # The same code cannot be replayed inside its acceptance window.
+    replay = a.post("/api/work/login", json={
+        "email": "owner@example.invalid",
+        "password": os.environ["VENTURO_ADMIN_PASSWORD"],
+        "code": code,
+    })
+    assert replay.status_code == 401
+    # A malformed secret fails closed with a clear configuration error.
+    monkeypatch.setenv("VENTURO_ADMIN_TOTP_SECRET", "not-base32!!")
+    bad = a.post("/api/work/login", json={
+        "email": "owner@example.invalid",
+        "password": os.environ["VENTURO_ADMIN_PASSWORD"],
+        "code": code,
+    })
+    assert bad.status_code == 503
+
+
+def test_local_mail_capture_verification_and_alert(clients, monkeypatch):
+    import re
+
+    u, _a = clients
+    assert u.post("/api/work/register", json=creds).is_success
+    # Local capture requires both explicit opt-in variables.
+    monkeypatch.setenv("VENTURO_MAIL_PROVIDER", "local")
+    monkeypatch.delenv("VENTURO_ALLOW_LOCAL_MAIL", raising=False)
+    assert u.get("/api/work/me").json()["mail"] is False
+    assert u.post("/api/work/verify-request", json={}).status_code == 503
+    assert u.get("/api/work/outbox").json() == []
+    monkeypatch.setenv("VENTURO_ALLOW_LOCAL_MAIL", "1")
+    assert u.get("/api/work/me").json()["mail"] is True
+    assert u.post("/api/work/verify-request", json={}).status_code == 200
+    box = u.get("/api/work/outbox").json()
+    assert len(box) == 1
+    assert box[0]["subject"] == "Verify your Venturo Tech email"
+    code = re.search(r"\d{8}", box[0]["body"])[0]
+    assert u.post("/api/work/verify", json={"code": code}).is_success
+    assert u.post("/api/work/preferences", json={"alerts": True}).is_success
+    event = {
+        "decision_id": str(uuid.uuid4()),
+        "agent": "shift-a",
+        "zone": "centre",
+        "source": "gateway",
+        "samples": 5,
+        "threshold": 18,
+        "time": 7.3,
+        "change": 3,
+        "light": 6,
+        "detail": 2,
+    }
+    assert u.post("/api/work/event", json=event).json()["delivery"] == "accepted"
+    box = u.get("/api/work/outbox").json()
+    assert len(box) == 2
+    assert box[0]["subject"] == "Venturo Tech | Review a camera observation"
+    assert box[0]["address"] == creds["email"]
+    assert "Low light" in box[0]["body"]

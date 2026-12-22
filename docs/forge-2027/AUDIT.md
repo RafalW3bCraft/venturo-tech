@@ -127,3 +127,25 @@ summary now matches the on-screen validation error (test scoped to `#impact`);
 a viewer opening `/admin` receives the server-side 403 JSON refusal (test
 asserts the refusal and that no administration heading renders); the enabled
 MFA code field is labelled "Authenticator or recovery code" (test updated).
+
+---
+
+# Round 4 of seven · ECC reviewer audit and fixes (2026-12-21)
+
+ECC `fastapi-reviewer`, `database-reviewer` and `security-reviewer` reviewed
+the round 2–3 changes (`git diff fdfe882..HEAD`) and the new rehearsal script.
+
+| # | Severity | Finding | Resolution |
+| --- | --- | --- | --- |
+| 1 | HIGH | `scripts/db_rehearsal.py` fell back to `DATABASE_URL` and relied on `PGOPTIONS`, so a URL `options=` parameter could redirect writes outside the disposable schemas | Fixed: requires `TEST_DATABASE_URL` strictly, rejects URLs containing `options=`, passes `search_path` as an explicit connection option, and asserts `current_schema()` in every dump/restore/app step |
+| 2 | MEDIUM | Administrator TOTP had no replay protection | Fixed: `vt_admin_state` high-water step recorded atomically; replayed codes rejected. Regression: `test_admin_totp_option` |
+| 3 | MEDIUM | Retention ran only once per process lifetime | Fixed: `database()` re-runs retention at most hourly for long-lived processes. Regression in `test_optional_mfa_enforcement_and_retention` |
+| 4 | LOW | Malformed `VENTURO_ADMIN_TOTP_SECRET` raised HTTP 500 | Fixed: decode errors fail closed with 503 "Administrator two-factor is misconfigured."; tested |
+| 5 | LOW | `isdigit()` accepted Unicode digits before `int()` | Fixed: `isascii() and isdigit()` |
+| 6 | LOW | Audit rows shared the observation retention knob | Fixed: audit keeps a 90-day floor and can use its own `VENTURO_AUDIT_RETENTION_DAYS` |
+
+Round 4 also added a local mail capture provider (`VENTURO_MAIL_PROVIDER=local`
+plus explicit `VENTURO_ALLOW_LOCAL_MAIL=1`) with an owner-scoped
+`GET /api/work/outbox` so verification-code and alert delivery paths can be
+exercised end to end without external email; production keeps Resend/Gmail
+and never sets the local flag.

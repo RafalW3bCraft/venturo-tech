@@ -628,16 +628,18 @@
       "test_ids": [
         "tests/integration/test_workspace.py::test_email_challenge_alert_rate_and_isolation",
         "tests/integration/test_workspace.py::test_gmail_requires_send_only_and_no_duplicate_fallback",
-        "frontend/tests/product/desk-features.spec.ts::Recording review, replay, calibration and saved observation"
+        "frontend/tests/product/desk-features.spec.ts::Recording review, replay, calibration and saved observation",
+        "frontend/tests/product/mail.spec.ts::Email verification code and alert opt-in flow",
+        "tests/integration/test_workspace.py::test_local_mail_capture_verification_and_alert"
       ],
       "status": "BLOCKED",
-      "result": "Local outbox tests passed; browser shows the honest email-unavailable state without a configured sender (desk-features spec). Real email domain key and speaker receipt remain outstanding (gate 19).",
+      "result": "Local capture mailbox verified end to end: verification code request \u2192 code read from the local outbox \u2192 verify \u2192 enable/disable email persisted; flagged observation queues an alert message in the outbox. Real Resend/venturo.cv domain delivery and audible speaker receipt remain outstanding (gate 19).",
       "environment": "Debian Linux; Python 3.13.5 (.venv); Node 22.24.0; disposable PostgreSQL 17.12 at 127.0.0.1:55432; Playwright 1.55 Chromium 1259; kane-cli 0.10.20",
       "revision": "77beba37429fbcf2660f0cf3f3a247bda1b924b0",
       "evidence_refs": [
         "docs/contextcon/VERIFICATION.md"
       ],
-      "remaining_risk": "No verified sending domain or speaker receipt.",
+      "remaining_risk": "Local capture is a test provider only; no verified sending domain or speaker receipt.",
       "owner": "Account holder",
       "next_action": "Configure venturo.cv-only sending key and run a supervised delivery test.",
       "layers": {
@@ -1069,7 +1071,7 @@
         "tests/integration/test_workspace.py::test_admin_totp_option"
       ],
       "status": "BLOCKED",
-      "result": "Optional TOTP MFA with one-time recovery codes (R-27), shared PostgreSQL rate limiting (R-28), optional MFA enforcement (VENTURO_REQUIRE_MFA), optional retention pruning (VENTURO_RETENTION_DAYS) and optional administrator TOTP (VENTURO_ADMIN_TOTP_SECRET) are implemented and tested. Edge-level rate limiting and independent security review remain outstanding; gate 21 stays BLOCKED.",
+      "result": "Optional TOTP MFA with one-time recovery codes (R-27), shared PostgreSQL rate limiting (R-28), optional MFA enforcement (VENTURO_REQUIRE_MFA), optional retention pruning with audit floor (VENTURO_RETENTION_DAYS / VENTURO_AUDIT_RETENTION_DAYS), optional administrator TOTP with replay protection (VENTURO_ADMIN_TOTP_SECRET) are implemented and tested. Edge-level rate limiting and independent security review remain outstanding; gate 21 stays BLOCKED.",
       "environment": "Debian Linux; Python 3.13.5 (.venv); Node 22.24.0; disposable PostgreSQL 17.12 at 127.0.0.1:55432; Playwright 1.55 Chromium 1259; kane-cli 0.10.20",
       "revision": "77beba37429fbcf2660f0cf3f3a247bda1b924b0",
       "evidence_refs": [
@@ -1712,6 +1714,59 @@
         "api": "PASS",
         "external_provider": "N/A",
         "hardware": "N/A"
+      }
+    },
+    {
+      "id": "T-12",
+      "kind": "task",
+      "user_role": "Engineering",
+      "job": "Round 4 of seven: local mail capture flow and ECC round-4 fixes.",
+      "observed_problem": "Email verification and alert opt-in could not be exercised end to end without an external mailbox, and ECC round-4 review found rehearsal isolation, admin replay, retention cadence and misconfiguration issues.",
+      "evidence": "Local capture provider (vt_outbox, owner-scoped GET /api/work/outbox, explicit opt-in flag) with integration and browser journeys; all six round-4 ECC findings fixed with tests.",
+      "priority": "P1",
+      "expected_outcome": "Full verification/opt-in flow verified locally without external email; no HIGH/MEDIUM findings open.",
+      "acceptance_checks": [
+        "Local capture requires explicit opt-in",
+        "Verification code round-trip in browser",
+        "Alert message captured",
+        "Rehearsal refuses non-disposable URLs",
+        "Admin TOTP replay rejected",
+        "Retention re-runs hourly"
+      ],
+      "paths": [
+        "backend/api/support.py",
+        "backend/api/workspace.py",
+        "scripts/db_rehearsal.py",
+        "frontend/tests/product/mail.spec.ts"
+      ],
+      "dependencies": [
+        "R-14",
+        "R-24"
+      ],
+      "test_ids": [
+        "tests/integration/test_workspace.py::test_local_mail_capture_verification_and_alert",
+        "frontend/tests/product/mail.spec.ts::Email verification code and alert opt-in flow",
+        "tests/integration/test_workspace.py::test_admin_totp_option"
+      ],
+      "status": "PASS",
+      "result": "Fresh: local mail capture tests passed in Python and Chromium; rehearsal rerun OK after hardening; round-4 ECC findings fixed.",
+      "environment": "Debian Linux; Python 3.13.5; Node 22.24.0; disposable PostgreSQL 17.12; Playwright 1.55; ECC 2.2.3 full profile",
+      "revision": "20c1ec4",
+      "evidence_refs": [
+        "docs/forge-2027/AUDIT.md",
+        "docs/forge-2027/EVIDENCE.md"
+      ],
+      "remaining_risk": "Local capture is not production email; external delivery and speaker checks remain blocked.",
+      "owner": "Venturo engineering",
+      "next_action": "Round 5: continue residual work and keep suites green.",
+      "layers": {
+        "required_behavior": "PASS",
+        "browser_interactive": "NOT RUN",
+        "playwright": "PASS",
+        "kane": "NOT RUN",
+        "api": "PASS",
+        "external_provider": "BLOCKED",
+        "hardware": "BLOCKED"
       }
     }
   ],

@@ -56,9 +56,19 @@ IDENTITY = {
 CASTS = {"timestamptz": "::timestamptz", "timestamp": "::timestamp", "jsonb": "::jsonb"}
 
 
+def assert_schema(db, schema: str) -> None:
+    current = db.execute("select current_schema() as name").fetchone()["name"]
+    if current != schema:
+        raise RuntimeError(
+            "Refusing to continue: active schema " + str(current) + " != " + schema
+        )
+
+
 def dump_schema(url: str, schema: str) -> dict:
-    with psycopg.connect(url, row_factory=dict_row) as db:
-        db.execute("set search_path=" + schema)
+    with psycopg.connect(
+        url, row_factory=dict_row, options="-c search_path=" + schema
+    ) as db:
+        assert_schema(db, schema)
         return {
             table: [
                 {k: (v.isoformat() if hasattr(v, "isoformat") else v) for k, v in row.items()}
@@ -69,8 +79,10 @@ def dump_schema(url: str, schema: str) -> dict:
 
 
 def restore_schema(url: str, schema: str, dump: dict) -> None:
-    with psycopg.connect(url, row_factory=dict_row) as db:
-        db.execute("set search_path=" + schema)
+    with psycopg.connect(
+        url, row_factory=dict_row, options="-c search_path=" + schema
+    ) as db:
+        assert_schema(db, schema)
         db.execute(ws.SCHEMA)
         types = {
             (row["table_name"], row["column_name"]): row["data_type"]
@@ -112,9 +124,15 @@ def restore_schema(url: str, schema: str, dump: dict) -> None:
         db.commit()
 
 
+def check_app_schema(url: str, schema: str) -> None:
+    with psycopg.connect(url, row_factory=dict_row) as db:
+        assert_schema(db, schema)
+
+
 def build_source(url: str, schema: str) -> tuple[str, str]:
     os.environ["DATABASE_URL"] = url
     os.environ["PGOPTIONS"] = "-c search_path=" + schema
+    check_app_schema(url, schema)
     os.environ["VENTURO_ORIGIN"] = "https://testserver"
     os.environ["VENTURO_ADMIN_EMAIL"] = "owner@example.invalid"
     os.environ["VENTURO_ADMIN_PASSWORD"] = secrets.token_hex(24)
@@ -183,6 +201,7 @@ def build_source(url: str, schema: str) -> tuple[str, str]:
 def verify_target(url: str, schema: str, email: str, password: str) -> dict:
     os.environ["DATABASE_URL"] = url
     os.environ["PGOPTIONS"] = "-c search_path=" + schema
+    check_app_schema(url, schema)
     ws.initialized = False
     ws.limits = {}
     with TestClient(app, base_url="https://testserver", headers={"origin": "https://testserver"}) as client:
@@ -212,9 +231,12 @@ def verify_target(url: str, schema: str, email: str, password: str) -> dict:
 
 
 def main() -> int:
-    url = os.getenv("TEST_DATABASE_URL") or os.getenv("DATABASE_URL")
+    url = os.getenv("TEST_DATABASE_URL", "")
     if not url:
         print("Set TEST_DATABASE_URL to a disposable PostgreSQL instance.")
+        return 2
+    if "options=" in url:
+        print("Refusing a TEST_DATABASE_URL that carries its own options parameter.")
         return 2
     source = "vt_rehearsal_src_" + uuid.uuid4().hex[:8]
     target = "vt_rehearsal_dst_" + uuid.uuid4().hex[:8]

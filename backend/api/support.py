@@ -21,6 +21,20 @@ router = APIRouter(prefix="/api/work")
 def deliver(address, subject, body):
     if not mail_ready():
         raise HTTPException(503, "Email delivery is not configured.")
+    if os.getenv("VENTURO_MAIL_PROVIDER") == "local":
+        with database() as db:
+            owner = db.execute(
+                "select id from vt_users where email=%s", (address.lower(),)
+            ).fetchone()
+            db.execute(
+                "insert into vt_outbox(uid,address,subject,body) values(%s,%s,%s,%s)",
+                (owner["id"] if owner else None, address, subject, body),
+            )
+            db.execute(
+                """delete from vt_outbox where id in
+                (select id from vt_outbox order by id desc offset 200)"""
+            )
+        return
     try:
         if os.getenv("VENTURO_MAIL_PROVIDER") == "gmail":
             msg = EmailMessage()
@@ -72,6 +86,22 @@ def deliver(address, subject, body):
             raise ValueError()
     except (httpx.HTTPError, ValueError, AttributeError, TypeError):
         raise HTTPException(502, "Email delivery could not be confirmed.") from None
+
+
+@router.get("/outbox")
+def outbox(u: Annotated[dict, Depends(session)]):
+    if (
+        os.getenv("VENTURO_MAIL_PROVIDER") != "local"
+        or os.getenv("VENTURO_ALLOW_LOCAL_MAIL") != "1"
+    ):
+        return []
+    throttle(("outbox", u["id"]), 60)
+    with database() as db:
+        return db.execute(
+            """select id,address,subject,body,created from vt_outbox
+            where uid=%s order by id desc limit 20""",
+            (u["id"],),
+        ).fetchall()
 
 
 @router.post("/verify-request")

@@ -31,6 +31,10 @@ export default defineConfig({
       // Test-only administrator for Access management browser tests.
       VENTURO_ADMIN_EMAIL: "owner@example.invalid",
       VENTURO_ADMIN_PASSWORD: "playwright-test-admin-password-123456",
+      // Local capture mailbox for verification and alert journeys; never set
+      // in production.
+      VENTURO_MAIL_PROVIDER: "local",
+      VENTURO_ALLOW_LOCAL_MAIL: "1",
     },
   },
 });

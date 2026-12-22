@@ -158,5 +158,8 @@
   ],
   "POST /api/work/mfa/recovery": [
     "tests/integration/test_workspace.py::test_mfa_recovery_codes_are_one_time_and_regenerable"
+  ],
+  "GET /api/work/outbox": [
+    "tests/integration/test_workspace.py::test_local_mail_capture_verification_and_alert"
   ]
 }

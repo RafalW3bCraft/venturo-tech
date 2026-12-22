@@ -27,7 +27,12 @@ Optional production controls (safe to leave unset for the pilot):
 enrollment; `VENTURO_RETENTION_DAYS=N` prunes observations, audit history and
 expired throttle counters older than N days (shift cost evidence is kept);
 `VENTURO_MFA_PEPPER` adds a deployment pepper to recovery-code hashing;
-`DEMO_RECORD=1` opts the demo spec into recording the video artifact.
+`VENTURO_ADMIN_TOTP_SECRET` (base32) requires an authenticator code for
+administrator sign-in; `VENTURO_AUDIT_RETENTION_DAYS` sets audit retention
+with a 90-day floor; `DEMO_RECORD=1` opts the demo spec into recording the
+video artifact. `VENTURO_MAIL_PROVIDER=local` with `VENTURO_ALLOW_LOCAL_MAIL=1`
+enables a local capture mailbox (vt_outbox / GET /api/work/outbox) for tests
+only — never set these on a deployed service.
 
 Do not point `DATABASE_URL` or `TEST_DATABASE_URL` at production. Do not set
 provider keys or `VENTURO_PROVIDER_CHECK` unless a real provider check is
