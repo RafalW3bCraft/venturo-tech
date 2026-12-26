@@ -41,6 +41,7 @@
     "tests/integration/test_costs.py::test_calculate_and_validation"
   ],
   "POST /api/work/costs/shifts": [
+    "tests/integration/test_costs.py::test_stale_shift_cannot_overwrite_another_tab",
     "tests/integration/test_costs.py::test_save_idempotency_revisions_and_isolation",
     "tests/integration/test_costs.py::test_revision_history_is_recorded"
   ],

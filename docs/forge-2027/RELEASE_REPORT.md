@@ -2,6 +2,16 @@
 
 [7c1c4ef](https://github.com/RafalW3bCraft/venturo-tech/commit/7c1c4ef2019b5c9627c034dd1d2926dc9aae9b11) was live on Render at 03:32 UTC. The public readiness endpoint returned ready. The service supports supervised exercises with fictional records. Industrial use is still blocked.
 
+## Concurrent edits · 26 December follow-up
+
+A second tab could replace a more recent shift correction. Changes to an existing record now require its last observed `expected_revision`. For new records send zero or omit it. An identical retry returns the saved record. A different edit based on an older revision receives HTTP 409 and the response header `X-Venturo-Conflict: shift-revision`. Older clients should preserve any local notes, refresh the page and reopen the record before editing.
+
+The operator can keep the draft as a new shift with no recipients or open the latest saved record. The handover language follows the detached draft. Opening a record clears the previous unsaved handover note. No schema change is required.
+
+- Reproduced the unguarded overwrite and the record-switch race before the change. Regression checks passed with 168 Python tests and 57 frontend tests. Cost API statement coverage was 95%. All 56 mounted routes had valid test references. Ruff, Prettier, the production frontend build and a disposable PostgreSQL restore passed.
+- Render baseline before the change, 26 December 04:51–05:00 UTC, ten one-minute samples. Peak reported CPU was 0.02251 CPU against a reported limit of 0.15. Peak memory was 52.28 MiB against 512 MiB. This is an observation during low activity. No HTTP latency or request count series was available for the window.
+- The proposal assumes a 0.5 vCPU pilot. The measured CPU limit is lower. The proposed budget, translation cost and latency targets still require representative workload measurements.
+
 ## Reproduce the live exercise
 
 1. Open [the account page](https://venturo.cv/account), start a temporary shift and load the example. No administrator privileges are needed.

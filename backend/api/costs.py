@@ -156,6 +156,7 @@ class CostInput(BaseModel):
 
 
 class SavedShift(CostInput):
+    expected_revision: int = Field(default=0, ge=0, strict=True)
     shift_key: str = Field(pattern=r"^[A-Za-z0-9_-]{8,64}$")
     label: str = Field(default="", max_length=80)
 
@@ -275,6 +276,15 @@ def save_shift(data: SavedShift, u: Annotated[dict, Depends(session)]):
         ).fetchone()
         if existing and existing["payload_hash"] == fingerprint:
             row = existing
+        # Compare under the same row locks as the write. An identical retry
+        # above is safe even if the previous response never reached the client.
+        elif data.expected_revision != (existing["revision"] if existing else 0):
+            raise HTTPException(
+                409,
+                "The saved shift changed. Your draft was not saved. "
+                "Review the latest record before editing it again.",
+                headers={"X-Venturo-Conflict": "shift-revision"},
+            )
         elif existing:
             revision = existing["revision"] + 1
             row = db.execute(

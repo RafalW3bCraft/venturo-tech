@@ -72,6 +72,9 @@ export default function CostPanel({
   const [currency, setCurrency] = useState("INR");
   const [basis, setBasis] = useState("");
   const [shiftKey, setShiftKey] = useState<string>(newKey);
+  const [revision, setRevision] = useState(0);
+  const [handoverSession, setHandoverSession] = useState(0);
+  const [conflict, setConflict] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -350,6 +353,12 @@ export default function CostPanel({
     setRateText("");
     setCurrency("INR");
     setBasis("");
+    setHandoverSession((n) => n + 1);
+    detachDraft();
+  }
+  function detachDraft() {
+    setRevision(0);
+    setConflict(false);
     setShiftKey(newKey());
     setMessage("");
     setError("");
@@ -386,7 +395,11 @@ export default function CostPanel({
     );
     setCurrency(record.currency);
     setBasis(record.basis);
+    setHandoverSession((n) => n + 1);
     setShiftKey(record.shift_key);
+    setRevision(record.revision);
+    setConflict(false);
+    setShareEmail("");
     setCurrentId(record.id);
     setReadOnly(Boolean(record.read_only));
     setSharedBy(record.shared_by || "");
@@ -413,6 +426,7 @@ export default function CostPanel({
         "costs/shifts",
         {
           shift_key: shiftKey,
+          expected_revision: revision,
           label: label.trim(),
           shift_start: fromLocalInput(shiftStart),
           shift_end: fromLocalInput(shiftEnd),
@@ -432,6 +446,8 @@ export default function CostPanel({
         },
         me.id,
       );
+      setRevision(saved.revision);
+      setConflict(false);
       setCurrentId(saved.id);
       setReadOnly(false);
       setSharedBy("");
@@ -447,6 +463,14 @@ export default function CostPanel({
       );
       setRefresh((n) => n + 1);
     } catch (e) {
+      if (
+        e instanceof Error &&
+        "conflict" in e &&
+        e.conflict === "shift-revision"
+      ) {
+        setConflict(true);
+        setRefresh((n) => n + 1);
+      }
       setError(
         e instanceof Error ? e.message : "Shift record could not be saved.",
       );
@@ -458,7 +482,7 @@ export default function CostPanel({
     <section className="dg-audit dg-cost" id="impact">
       <div className="dg-strip">
         <h2>Confirmed interruption &amp; impact</h2>
-        <button type="button" onClick={reset} disabled={busy}>
+        <button type="button" onClick={reset} disabled={busy || shareBusy}>
           New shift record
         </button>
       </div>
@@ -474,7 +498,7 @@ export default function CostPanel({
         !label &&
         !rateText &&
         !basis && (
-          <button type="button" onClick={example} disabled={busy}>
+          <button type="button" onClick={example} disabled={busy || shareBusy}>
             Load an example shift
           </button>
         )}
@@ -735,7 +759,7 @@ export default function CostPanel({
       </dl>
       {!errors.length && (
         <Handover
-          key={shiftKey}
+          key={handoverSession}
           me={me}
           result={result}
           cost={costText}
@@ -760,7 +784,9 @@ export default function CostPanel({
         <button
           type="button"
           onClick={save}
-          disabled={busy || errors.length > 0 || readOnly}
+          disabled={
+            busy || shareBusy || conflict || errors.length > 0 || readOnly
+          }
         >
           {busy ? "Saving…" : "Save shift record"}
         </button>
@@ -770,6 +796,17 @@ export default function CostPanel({
       </div>
       {message && <p role="status">{message}</p>}
       {error && <p role="alert">{error}</p>}
+      {conflict && (
+        <div className="dg-strip">
+          <span>
+            Keep your edits as a separate, unshared shift and save it, or open
+            the latest saved record below to replace your draft.
+          </span>
+          <button type="button" onClick={detachDraft}>
+            Keep draft as a new shift
+          </button>
+        </div>
+      )}
       <div className="dg-strip">
         <strong>Saved shift records</strong>
         <span>Only your own records are listed.</span>
@@ -795,7 +832,11 @@ export default function CostPanel({
                   ? "cost unknown"
                   : formatMinor(record.estimated_cost_minor, record.currency)}
               </span>
-              <button type="button" onClick={() => open(record)}>
+              <button
+                type="button"
+                disabled={busy || shareBusy}
+                onClick={() => open(record)}
+              >
                 Open
               </button>
             </li>
@@ -835,7 +876,11 @@ export default function CostPanel({
                           record.currency,
                         )}
                   </span>
-                  <button type="button" onClick={() => open(record)}>
+                  <button
+                    type="button"
+                    disabled={busy || shareBusy}
+                    onClick={() => open(record)}
+                  >
                     Open shared record
                   </button>
                 </li>
@@ -867,7 +912,7 @@ export default function CostPanel({
                 <button
                   type="button"
                   onClick={shareRecord}
-                  disabled={shareBusy || !shareEmail.trim()}
+                  disabled={busy || shareBusy || conflict || !shareEmail.trim()}
                 >
                   {shareBusy ? "Sharing…" : "Share record"}
                 </button>
@@ -882,7 +927,7 @@ export default function CostPanel({
                       <button
                         type="button"
                         aria-label={"Revoke share for " + share.email}
-                        disabled={shareBusy}
+                        disabled={busy || shareBusy}
                         onClick={() =>
                           revokeShare(share.recipient_uid, share.email)
                         }

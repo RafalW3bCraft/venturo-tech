@@ -129,7 +129,7 @@ def test_save_idempotency_revisions_and_isolation(clients):
     assert duplicate["id"] == saved["id"]
     corrected = a.post(
         "/api/work/costs/shifts",
-        json={**data, "rate_minor": 70000},
+        json={**data, "rate_minor": 70000, "expected_revision": saved["revision"]},
     ).json()
     assert corrected["revision"] == 2
     assert corrected["estimated_cost_minor"] == 58333
@@ -155,7 +155,10 @@ def test_revision_history_is_recorded(clients):
     assert a.post("/api/work/register", json=creds).is_success
     data = shift()
     saved = a.post("/api/work/costs/shifts", json=data).json()
-    a.post("/api/work/costs/shifts", json={**data, "rate_minor": 0})
+    a.post(
+        "/api/work/costs/shifts",
+        json={**data, "rate_minor": 0, "expected_revision": saved["revision"]},
+    )
     with ws.database() as db:
         rows = db.execute(
             "select revision, payload from vt_shift_cost_revisions where record_id=%s order by revision",
@@ -267,13 +270,15 @@ def test_label_only_edit_creates_a_revision(clients):
     first = a.post("/api/work/costs/shifts", json=data).json()
     assert first["revision"] == 1 and first["label"] == "Line 2 Shift A"
     renamed = a.post(
-        "/api/work/costs/shifts", json={**data, "label": "Line 2 Shift B"}
+        "/api/work/costs/shifts",
+        json={**data, "label": "Line 2 Shift B", "expected_revision": first["revision"]},
     ).json()
     assert renamed["revision"] == 2
     assert renamed["label"] == "Line 2 Shift B"
     assert renamed["eligible_seconds"] == first["eligible_seconds"]
     repeat = a.post(
-        "/api/work/costs/shifts", json={**data, "label": "Line 2 Shift B"}
+        "/api/work/costs/shifts",
+        json={**data, "label": "Line 2 Shift B", "expected_revision": first["revision"]},
     ).json()
     assert repeat["revision"] == 2
 
@@ -387,3 +392,29 @@ def test_handover_opt_in(clients, monkeypatch):
     monkeypatch.setattr(handover.httpx, "post", timeout)
     failed = a.post(path, json={**data, "target": "ta-IN"})
     assert failed.status_code == 502 and "secret-provider-detail" not in failed.text
+
+
+def test_stale_shift_cannot_overwrite_another_tab(clients):
+    a, _ = clients
+    assert a.post("/api/work/register", json=creds).is_success
+    path = "/api/work/costs/shifts"
+    draft = shift()
+    first = a.post(path, json=draft).json()
+    correction = {**draft, "rate_minor": 72000}
+    # A client that did not open the saved revision cannot replace it.
+    assert a.post(path, json=correction).status_code == 409
+    correction["expected_revision"] = first["revision"]
+    assert a.post(path, json=correction).json()["revision"] == 2
+    # Retrying after a lost response should still be idempotent.
+    assert a.post(path, json=correction).json()["revision"] == 2
+    stale = {**draft, "expected_revision": 1, "label": "Old tab"}
+    rejected = a.post(path, json=stale)
+    assert rejected.status_code == 409
+    assert rejected.headers["X-Venturo-Conflict"] == "shift-revision"
+    assert a.post(path, json={**stale, "expected_revision": 3}).status_code == 409
+    assert a.post(path, json={**stale, "expected_revision": True}).status_code == 422
+    assert a.post(path, json=shift(expected_revision=1)).status_code == 409
+    (latest,) = a.get(path).json()
+    assert latest["revision"] == 2 and latest["rate_minor"] == 72000
+    assert latest["label"] == draft["label"]
+    assert a.post(path, json={**stale, "expected_revision": 2}).json()["revision"] == 3

@@ -40,9 +40,14 @@ export async function request<T = unknown>(
     );
   }
   if (!r.ok)
-    throw Error(
-      (await r.json().catch(() => ({}))).detail ||
-        "Workspace unavailable. Try again shortly.",
+    throw Object.assign(
+      new Error(
+        (await r.json().catch(() => ({}))).detail ||
+          "Workspace unavailable. Try again shortly.",
+      ),
+      {
+        conflict: r.status === 409 ? r.headers.get("X-Venturo-Conflict") : null,
+      },
     );
   return r.json();
 }

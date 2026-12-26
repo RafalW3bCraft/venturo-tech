@@ -179,7 +179,8 @@ def build_source(url: str, schema: str) -> tuple[str, str]:
         saved = client.post("/api/work/costs/shifts", json=payload).json()
         assert saved["eligible_seconds"] == 50 and saved["estimated_cost_minor"] == 50000
         revised = client.post(
-            "/api/work/costs/shifts", json={**payload, "rate_minor": 70000}
+            "/api/work/costs/shifts",
+            json={**payload, "rate_minor": 70000, "expected_revision": saved["revision"]},
         ).json()
         assert revised["revision"] == 2
         event = {
