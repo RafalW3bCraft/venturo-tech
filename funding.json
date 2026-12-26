@@ -47,7 +47,7 @@
         "guid": "venturo-maintenance",
         "status": "active",
         "name": "Reproducible video review and shift reports",
-        "description": "One-time request for INR 150,000. Testing (INR 70,000): build repeatable tests for camera interruptions, lighting changes and replay timestamps with public or synthetic clips. Documentation (INR 30,000): provide a clean-install guide and a worked example from a sample recording to a reviewed report. Maintenance (INR 50,000): fix playback and export issues reproduced by the tests and publish release notes. The goal is for a new contributor to reproduce a flagged interval and verify its timestamp and review decision in the exported report without access to private plant recordings. Deliverables will be available in the public repository.",
+        "description": "One-time request for INR 150,000. Testing (INR 70,000): reproduce lighting changes, camera interruptions and replay timing with public or synthetic clips. Documentation (INR 30,000): publish a clean-install guide and a worked shift report. Maintenance (INR 50,000): fix playback and export bugs and publish release notes. Goal: a new contributor can reproduce a flagged interval and verify the timestamp and decision in the export without private factory footage.",
         "amount": 150000,
         "currency": "INR",
         "frequency": "one-time",
