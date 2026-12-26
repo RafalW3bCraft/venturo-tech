@@ -1,3 +1,38 @@
+# Pilot release · 26 December 2026 UTC
+
+[7c1c4ef](https://github.com/RafalW3bCraft/venturo-tech/commit/7c1c4ef2019b5c9627c034dd1d2926dc9aae9b11) was live on Render at 03:32 UTC. The public readiness endpoint returned ready. The service supports supervised exercises with fictional records. Industrial use is still blocked.
+
+## Reproduce the live exercise
+
+1. Open [the account page](https://venturo.cv/account), start a temporary shift and load the example. No administrator privileges are needed.
+2. Check that the two intervals merge to 60 seconds. Excluding the planned pause leaves 50 seconds. The 40 seconds awaiting review have no cost impact.
+3. At ₹600/min the estimate is ₹500. Save the first revision and check the Hindi summary. Change the rate to ₹720/min and check that the second revision gives ₹600.
+4. Select Tamil, download the handover, refresh and reopen the second revision. End the trial to remove the practice data.
+
+This journey completed on the live domain. The two language summaries use local labels. The download was initiated in the browser. Standard member and administrator workflows were not exercised live in this check.
+
+## Evidence and limits
+
+| Verification | Outcome |
+| --- | --- |
+| Python unit and integration tests | 167 passed with disposable PostgreSQL 16. API statement coverage was 69% including legacy modules. |
+| Frontend | 55 tests in 11 files passed. Production TypeScript and Vite build passed with a large chunk warning. |
+| Route inventory | 56 mounted method/path pairs matched test references. A mapping does not prove all edge cases. |
+| Recovery | A disposable database was restored. Production backup and recovery remain unverified. |
+| Policy pages | [Terms](https://venturo.cv/terms) and [privacy](https://venturo.cv/privacy) loaded. Legal review remains open. |
+| Sarvam | Simulated provider responses passed. A dedicated key and a measured live run are outstanding. |
+| Competition | FORGE 2027 Track 6 ideation and ContextCon Challenge 7 both displayed **Published**. Shortlisting is unconfirmed. |
+
+The [Phase 1 proposal](FORGE_PHASE1.md) discloses prior work, pricing assumptions and the difference between a tested adapter and verified translations. The [organizer schedule](https://www.hackerearth.com/lp/challenges/forge-2027) places the recorded demonstration in the shortlisted prototype phase.
+
+## Before operational use
+
+Prioritize database continuity before **16 January 2027 at 12:49 UTC**. Rehearse a production-equivalent restore, measure capacity, verify delivery of alerts, perform an independent security review and evaluate camera recovery with authorized footage. Use bilingual review for critical text. No field accuracy or customer savings have been measured.
+
+The December 21 report below is retained as historical evidence.
+
+---
+
 # Release report · 2026-12-21
 
 ## Revision and environment

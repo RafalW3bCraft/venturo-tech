@@ -7,7 +7,11 @@ machine-readable requirement ledger, generated coverage report, evidence,
 decision log, user/operations guides, cost workbook, AI evaluation and release
 report for the supervised inspection and shift-handover product.
 
-Start here:
+## Current status
+
+The [26 December release report](RELEASE_REPORT.md) covers the live supervised pilot and published Phase 1 idea. The generated coverage report below records an earlier candidate. Its historical gate counts do not measure the readiness of this deployment.
+
+## Reading guide
 
 1. [Product brief](PRODUCT_BRIEF.md) and [FORGE Phase 1 idea](FORGE_PHASE1.md)
 2. [Requirement ledger](requirements.json) and generated [coverage report](COVERAGE.md)

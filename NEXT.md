@@ -1,3 +1,16 @@
+# Current checkpoint · 26 December 2026 UTC
+
+[Live pilot](https://venturo.cv/account) · [Release evidence](docs/forge-2027/RELEASE_REPORT.md) · [Proposal](docs/forge-2027/FORGE_PHASE1.md)
+
+- HackerEarth showed **Published** for the FORGE 2027 Track 6 idea and the earlier ContextCon Challenge 7 entry. Preserve both. Do not submit another copy, even if a different team dashboard is empty.
+- The deployed code is [7c1c4ef](https://github.com/RafalW3bCraft/venturo-tech/commit/7c1c4ef2019b5c9627c034dd1d2926dc9aae9b11). Render follows `contextcon/venturo-tech`. Keep documentation updates on the FORGE branch to avoid restarting the pilot.
+- Treat the current service as a supervised pilot. Resolve database continuity before 16 January 2027. Verify a dedicated translation key, measured usage and bilingual checks before a prototype demo.
+- Phase 2 depends on shortlisting. Confirm organizer instructions before publishing a recording or more materials.
+
+The notes below describe earlier runs. Their deployment, branch and submission status has been superseded.
+
+---
+
 # NEXT.md · FORGE 2027 checkpoint
 
 ## State

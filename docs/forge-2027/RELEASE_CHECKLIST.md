@@ -1,3 +1,16 @@
+# Release checklist · 26 December 2026
+
+- [x] Publish the [Phase 1 idea](FORGE_PHASE1.md) and verify the Track 6 dashboard status.
+- [x] Deploy the pilot and verify the [practice journey](RELEASE_REPORT.md).
+- [ ] Establish database continuity and verify production recovery before the January expiry.
+- [ ] Validate provider-backed translation with bilingual reviewers and record latency, usage and cost.
+- [ ] Confirm shortlisting and the applicable reuse rules before preparing a Phase 2 recording.
+- [ ] Complete field, alert delivery, capacity, legal and independent security reviews before industrial rollout.
+
+The following checklist records the earlier local candidate.
+
+---
+
 # Environment-specific release checklist
 
 ## Local pilot (READY for supervised local use)
