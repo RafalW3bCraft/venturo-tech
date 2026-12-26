@@ -1,0 +1,60 @@
+{
+  "$schema": "https://fundingjson.org/schema/v1.1.1.json",
+  "version": "v1.1.1",
+  "entity": {
+    "type": "individual",
+    "role": "maintainer",
+    "name": "Shahbaz Badi",
+    "email": "rafalw3bcraft@gmail.com",
+    "description": "I maintain Venturo Tech in India. I work on the browser inspection tools, the Python service and the tests that let contributors reproduce a review with sample footage.",
+    "webpageUrl": {
+      "url": "https://github.com/RafalW3bCraft"
+    }
+  },
+  "projects": [
+    {
+      "guid": "venturo-tech",
+      "name": "Venturo Tech",
+      "description": "When a packaging line pauses, the next shift needs to know what changed and who reviewed it. Venturo Tech lets an operator select a region in a video, flag a visible change, replay the frame and export a timestamped report with the human decision. Reviewers can check the same moment without sorting through a full recording. The browser can measure changes locally. Optional cloud features are separate. The public repository includes a demonstration with a licensed capping-line clip and instructions for reproducing checks. These tests demonstrate the review workflow. They do not establish defect detection accuracy or industrial safety. The application is MIT licensed. Sample media retain their own licenses.",
+      "webpageUrl": {
+        "url": "https://github.com/RafalW3bCraft/venturo-tech#readme"
+      },
+      "repositoryUrl": {
+        "url": "https://github.com/RafalW3bCraft/venturo-tech"
+      },
+      "licenses": [
+        "spdx:MIT"
+      ],
+      "tags": [
+        "video",
+        "computer-vision",
+        "python",
+        "typescript",
+        "manufacturing"
+      ]
+    }
+  ],
+  "funding": {
+    "channels": [
+      {
+        "guid": "grant-contact",
+        "type": "other",
+        "description": "Please contact the maintainer by email to arrange grant disbursement privately through the funder's verification process."
+      }
+    ],
+    "plans": [
+      {
+        "guid": "venturo-maintenance",
+        "status": "active",
+        "name": "Reproducible video review and shift reports",
+        "description": "One-time request for INR 150,000. Testing (INR 70,000): build repeatable tests for camera interruptions, lighting changes and replay timestamps with public or synthetic clips. Documentation (INR 30,000): provide a clean-install guide and a worked example from a sample recording to a reviewed report. Maintenance (INR 50,000): fix playback and export issues reproduced by the tests and publish release notes. The goal is for a new contributor to reproduce a flagged interval and verify its timestamp and review decision in the exported report without access to private plant recordings. Deliverables will be available in the public repository.",
+        "amount": 150000,
+        "currency": "INR",
+        "frequency": "one-time",
+        "channels": [
+          "grant-contact"
+        ]
+      }
+    ]
+  }
+}
