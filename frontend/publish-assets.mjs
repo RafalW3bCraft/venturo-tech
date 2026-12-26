@@ -1,4 +1,4 @@
-// Only branded presentation assets belong in the web root. Test videos stay local.
+// Only approved public assets, including the synthetic test clip, belong in the web root.
 import { copyFileSync, cpSync, mkdirSync } from "node:fs";
 mkdirSync("dist/images", { recursive: true });
 for (const name of [
@@ -13,3 +13,8 @@ cpSync("public/licenses", "dist/licenses", { recursive: true });
 mkdirSync("dist/assets/contextcon", { recursive: true });
 for (const name of ["walkthrough.mp4", "watch.html", "audit.html", "audit.js"])
   copyFileSync("contextcon/" + name, "dist/assets/contextcon/" + name);
+
+copyFileSync(
+  "public/venturo-line-test.mp4",
+  "dist/assets/venturo-line-test.mp4",
+);

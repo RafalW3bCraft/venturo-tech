@@ -86,3 +86,10 @@ text approved for external processing. The English note stays in the download
 when translation fails. A numeric difference can also block the translated
 text. Ask a fluent reviewer to check the original, including negations, units,
 names of parts and action order. Keep downloaded files private.
+
+## Test video and translation separately
+
+1. Open [the workspace](https://venturo.cv/account), choose **Try a shift without signing up**, expand **Test a recording** and press play. The 20-second [synthetic MP4](../../frontend/public/venturo-line-test.mp4) has no audio or camera input.
+2. Watch the reading below the player. Expect low light from 5 to 9 seconds and overexposure from 12 to 16 seconds. Other sections show moving cartons under normal lighting. A brief scene change can appear after a transition. Playback sampling depends on the device. The line keeps moving throughout. These lighting events do not count as confirmed downtime.
+3. For the full desk, download the MP4 and open **Recording** then **Choose video** as a regular member. Use the full frame and an 18% threshold. Keep external review off. Neither path requires sharing real plant footage.
+4. For a separate translation check, use a regular account and open **Shift handover in Hindi or Tamil** in a shift record. Select a language, enter a fictional English note such as “Check line 2.” and choose **Translate note with Sarvam AI**. Check the digits, timing and meaning with a fluent reviewer. The temporary trial keeps its summary local.

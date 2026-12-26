@@ -262,3 +262,53 @@ def probe():
         )
     if os.getenv("ASSEMBLYAI_API_KEY"):
         check("voice", lambda: speak("Venturo Tech. Voice check."))
+
+
+def sarvam_probe():
+    """Opt-in per run ID. No customer input or translated text in the logs."""
+    from .handover import Note, translate_note
+
+    run = os.getenv("VENTURO_SARVAM_CHECK", "").strip()
+    if not run:
+        return
+    key = os.getenv("SARVAM_API_KEY", "").strip()
+    if not key:
+        print("Venturo Sarvam check: missing key", flush=True)
+        return
+    try:
+        with database() as db:
+            db.execute(
+                "create table if not exists vt_checks (run text primary key, checked timestamptz default now())"
+            )
+            if not db.execute(
+                "insert into vt_checks(run) values (%s) on conflict do nothing",
+                ("sarvam:" + run,),
+            ).rowcount:
+                return
+    except Exception:  # noqa: BLE001 - never expose storage errors or spend without a claim
+        print("Venturo Sarvam check: storage unavailable", flush=True)
+        return
+    for target, start, end in (("hi-IN", 0x0900, 0x097F), ("ta-IN", 0x0B80, 0x0BFF)):
+        try:
+            note = Note(text="Check line 2.", target=target)
+            answer = translate_note(note, key)
+            matches = any(start <= ord(ch) <= end and ch.isalpha() for ch in answer["text"])
+            status = "script_ok" if matches else "unexpected_script"
+            print(
+                f"Venturo Sarvam check: {target} {status} "
+                f"characters={answer['characters']} elapsed_ms={answer['elapsed_ms']}",
+                flush=True,
+            )
+        except HTTPException as exc:
+            cause = exc.__context__
+            if isinstance(cause, httpx.HTTPStatusError):
+                reason = f"HTTP {cause.response.status_code}"
+            elif isinstance(cause, httpx.TimeoutException):
+                reason = "timeout"
+            else:
+                reason = "translation withheld or unavailable"
+            print(f"Venturo Sarvam check: {target} {reason}", flush=True)
+            return
+        except Exception:  # noqa: BLE001 - provider errors may contain private headers
+            print(f"Venturo Sarvam check: {target} unavailable", flush=True)
+            return

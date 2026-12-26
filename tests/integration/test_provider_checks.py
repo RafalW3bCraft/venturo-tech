@@ -157,3 +157,60 @@ def test_connection_rejection_cannot_be_used_as_a_conversation():
         == "connection conversation access denied"
     )
     assert session.call_tool.await_count == 1
+
+
+def test_sarvam_smoke_single_use_and_private(monkeypatch, capsys):
+    from contextlib import contextmanager
+
+    import httpx
+
+    from backend.api import handover
+
+    calls = []
+    markers = set()
+
+    def execute(sql, args=None):
+        if args is None:
+            return None
+        fresh = args[0] not in markers
+        markers.add(args[0])
+        return SimpleNamespace(rowcount=int(fresh))
+
+    @contextmanager
+    def fake_db():
+        yield SimpleNamespace(execute=execute)
+
+    def respond(url, **kwargs):
+        assert url == "https://api.sarvam.ai/translate"
+        assert kwargs["headers"]["api-subscription-key"] == "secret-test"
+        body = kwargs["json"]
+        calls.append(body["target_language_code"])
+        assert body["input"] == "Check line 2."
+        text = "लाइन 2 जाँचें।" if len(calls) == 1 else "வரி ௨ பார்க்கவும்."
+        return httpx.Response(200, json={"translated_text": text}, request=httpx.Request("POST", url))
+
+    monkeypatch.setattr(checks, "database", fake_db)
+    monkeypatch.setattr(handover.httpx, "post", respond)
+    monkeypatch.setenv("SARVAM_API_KEY", "secret-test")
+    monkeypatch.delenv("VENTURO_SARVAM_CHECK", raising=False)
+    checks.sarvam_probe()
+    assert calls == []
+    monkeypatch.setenv("VENTURO_SARVAM_CHECK", "run-1")
+    checks.sarvam_probe()
+    checks.sarvam_probe()
+    assert calls == ["hi-IN", "ta-IN"]
+    result = capsys.readouterr().out
+    assert result.count("script_ok") == 2
+    for private in ("secret-test", "Check line", "लाइन", "பார்க்கவும்"):
+        assert private not in result
+
+    def denied(url, **kwargs):
+        calls.append("denied")
+        return httpx.Response(401, text="secret-test", request=httpx.Request("POST", url))
+
+    monkeypatch.setenv("VENTURO_SARVAM_CHECK", "run-2")
+    monkeypatch.setattr(handover.httpx, "post", denied)
+    checks.sarvam_probe()
+    assert calls.count("denied") == 1
+    result = capsys.readouterr().out
+    assert "401" in result and "secret-test" not in result

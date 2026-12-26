@@ -480,3 +480,34 @@ body:has(.desk) {
     flex-wrap: wrap;
   }
 }
+
+.practice-clip {
+  margin: 20px 0;
+  padding: 16px 20px;
+  border-radius: 14px;
+  background: #f4f8f4;
+  border: 1px solid var(--edge);
+  line-height: 1.55;
+}
+.practice-clip summary {
+  font-weight: 700;
+  color: #12442a;
+  cursor: pointer;
+}
+.practice-clip video {
+  display: block;
+  width: min(100%, 720px);
+  aspect-ratio: 16/9;
+  background: #0c2927;
+  border-radius: 8px;
+}
+.practice-clip .clip-reading {
+  font-weight: 700;
+  color: #12442a;
+  font-variant-numeric: tabular-nums;
+}
+.desk .practice-clip a {
+  display: inline-block;
+  color: var(--green);
+  text-decoration: underline;
+}

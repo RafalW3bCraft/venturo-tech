@@ -20,6 +20,10 @@ async def lifespan(app: FastAPI):
         from .checks import probe
 
         Thread(target=probe, daemon=True).start()
+    if os.getenv("VENTURO_SARVAM_CHECK"):
+        from .checks import sarvam_probe
+
+        Thread(target=sarvam_probe, daemon=True).start()
     yield
 
 

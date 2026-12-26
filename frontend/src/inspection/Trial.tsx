@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { ScanLine } from "lucide-react";
+import PracticeVideo from "./PracticeVideo";
 import CostPanel from "./CostPanel";
 import { announceSession, guardSession, request, type Member } from "./work";
 const ignore = () => {};
@@ -43,6 +44,7 @@ export default function Trial({ me }: { me: Member }) {
           </p>
           <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a>
         </div>
+        <PracticeVideo />
         {error && <p role="alert">{error}</p>}
         <CostPanel me={me} onSummary={ignore} />
       </main>

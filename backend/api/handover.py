@@ -51,6 +51,11 @@ def translate(note: Note, u: Annotated[dict, Depends(session)]):
         )
     throttle(("handover", u["id"]), 6, 3600)
     throttle("handover-site", 100, 86400)
+    return translate_note(note, key)
+
+
+def translate_note(note: Note, key: str) -> dict:
+    """Shared provider call for member requests and the fixed diagnostic."""
     start = time.monotonic()
     try:
         response = httpx.post(

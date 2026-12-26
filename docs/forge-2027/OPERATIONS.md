@@ -61,3 +61,9 @@ The [local drill](RELEASE_REPORT.md) used synthetic data only. A production reco
 4. Pushing to `contextcon/venturo-tech` triggers Render auto-deploy. Obtain
    explicit authorization before pushing. Roll back with the prior Render
    deploy and confirm readiness and playback.
+
+## Sarvam Translate
+
+Store SARVAM_API_KEY only in the server environment. Keep keys out of browser code, logs and the repository. The [Sarvam reference](https://docs.sarvam.ai/api-reference/text/translate-text) describes POST /translate and the api-subscription-key header. Venturo uses sarvam-translate:v1, en-IN input and hi-IN or ta-IN output, with a 500-character note limit. The user-facing endpoint is authenticated, rate limited and opt-in.
+
+To run a bounded deployment check, set VENTURO_SARVAM_CHECK to a unique non-secret run label on the service before deploying. Leave it unset or blank in normal operation. One database marker is committed before any provider request. Changing the label initiates a new run. It sends at most two synthetic 13-character requests, one per language, using the standard handover provider call. It stops after a provider error. This can consume API credits. Search application logs for “Venturo Sarvam check”. Only the result category, language, input count and request time are reported. A script match and unchanged digits cannot certify translation quality. Complete [bilingual review](PILOT_EVALUATION.md) before external use. Clear the label after checking to avoid reruns after a database replacement.
