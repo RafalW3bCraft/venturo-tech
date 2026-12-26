@@ -30,11 +30,12 @@ function Privacy() {
       </p>
       <h2>Downloading your shifts</h2>
       <p>
-        A JSON download contains the saved shifts on the page you are viewing.
-        It can include labels, times, rates and cost estimates. It excludes
-        unsaved edits, past revisions, recipient lists, translation notes and
-        records shared with you. Visit each page to save older shifts. Downloads
-        are unencrypted files on your device. Store them privately. Signing out,
+        You can download one page of saved shifts or up to 200 of your own
+        shifts across all pages in one JSON file. Files can include labels,
+        times, rates and cost estimates. They exclude unsaved edits, past
+        revisions, recipient lists, translation notes and records shared with
+        you. Use separate page downloads above 200 shifts. Downloads are
+        unencrypted files on your device. Store them privately. Signing out,
         ending a trial or revoking access cannot erase those copies.
       </p>
       <h2>Optional processing</h2>

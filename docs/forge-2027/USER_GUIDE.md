@@ -60,10 +60,17 @@
 Select **Older shifts** or **Newer shifts** to move five records at a time.
 **Shared with you** has its own page controls.
 
-Choose **Download saved shifts (JSON)** on each page you want to keep. Check
-the count beside the button. The file includes the saved times, labels, rates
-and estimates on that page. It excludes unsaved edits, past revisions and
-records shared with you. Keep downloads private and remove them from shared
+Choose **Download saved shifts (JSON)** for just the page you are viewing.
+When you have more than five saved shifts, **Download all saved shifts (JSON)**
+collects up to 200 in one file. Stop editing until it finishes. Check the
+downloaded count and the oldest and newest shifts before relying on the file.
+If the connection fails or a change is detected, try again. Above 200 shifts,
+the combined download stops without creating a file. Save each page separately.
+
+Both files include the latest saved times, labels, rates and estimates. Trial
+files have `practice` set to `true`. Neither file restores your account or
+includes unsaved edits, past revisions, translation notes, sharing permissions
+or records shared with you. Keep downloads private and remove them from shared
 devices. Ending a trial or revoking access cannot erase a downloaded file.
 
 To pass a record to the next shift, open it, enter the reviewer's account email under

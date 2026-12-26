@@ -172,6 +172,7 @@ it("reaches older shifts, retries a failed page, and exports only saved owner ro
   });
   fireEvent.click(screen.getByText(/Download saved shifts/));
   const [text] = vi.mocked(download).mock.calls[0];
+  expect(JSON.parse(text).practice).toBe(true);
   expect(JSON.parse(text).shifts).toHaveLength(1);
   expect(JSON.parse(text).shifts[0].label).toBe("Batch 5");
   expect(text).not.toMatch(/Never saved|practice@example|trial-shift-1/);
@@ -200,6 +201,7 @@ it("keeps the recipient's shared pages out of the owner's download", async () =>
   render(<CostPanel me={{ ...me, trial: false }} onSummary={() => {}} />);
   fireEvent.click(await screen.findByText("Older shifts"));
   await screen.findByText(/Shared batch 5/);
+  expect(screen.queryByText(/Download all saved shifts/)).toBeNull();
   expect(screen.getAllByText(/Download saved shifts/)).toHaveLength(1);
   fireEvent.click(screen.getByText(/Download saved shifts/));
   const [text] = vi.mocked(download).mock.calls[0];
@@ -208,4 +210,109 @@ it("keeps the recipient's shared pages out of the owner's download", async () =>
   fireEvent.click(screen.getByText("Open shared record"));
   expect(screen.getByLabelText("Shift name")).toBeDisabled();
   expect(screen.getByText("Save shift record")).toBeDisabled();
+});
+
+const archiveRows = Array.from({ length: 201 }, (_, i) => ({
+  ...saved,
+  id: 201 - i,
+  label: "Shift " + (201 - i),
+  saved_at: "2026-12-25T10:00:00.123456Z",
+}));
+async function startArchive() {
+  const view = render(<CostPanel me={me} onSummary={() => {}} />);
+  fireEvent.click(await screen.findByText("Download all saved shifts (JSON)"));
+  return view;
+}
+it("collects saved owner rows with precise cursors and checks the newest revision", async () => {
+  const rows = archiveRows.slice(0, 51);
+  const api = vi
+    .mocked(request)
+    .mockResolvedValueOnce(rows.slice(0, 6))
+    .mockResolvedValueOnce(rows.slice(0, 26))
+    .mockResolvedValueOnce(rows.slice(25, 51))
+    .mockResolvedValueOnce(rows.slice(50))
+    .mockResolvedValueOnce(rows.slice(0, 1));
+  await startArchive();
+  await waitFor(() => expect(download).toHaveBeenCalledTimes(1));
+  const [text, name] = vi.mocked(download).mock.calls[0];
+  expect(
+    JSON.parse(text).shifts.map((s: { label: string }) => s.label),
+  ).toEqual(rows.map((r) => r.label));
+  expect(JSON.parse(text).practice).toBe(true);
+  expect(JSON.parse(text).count).toBe(51);
+  expect(name).toBe("venturo-all-saved-shifts.json");
+  expect(text).not.toMatch(/shift_key|trial-shift|practice@example|"id"/);
+  expect(api.mock.calls[2][0]).toContain("123456Z&before_id=177");
+  expect(api.mock.calls.at(-1)).toEqual([
+    "costs/shifts?limit=1",
+    undefined,
+    me.id,
+  ]);
+});
+it.each(["shared", "duplicate", "missing", "offline", "changed", "over limit"])(
+  "refuses a partial all-shifts file when %s",
+  async (reason) => {
+    const rows = archiveRows.slice(0, 26);
+    const api = vi
+      .mocked(request)
+      .mockResolvedValueOnce(rows.slice(0, 6))
+      .mockResolvedValueOnce(rows);
+    const last = rows[25];
+    if (reason === "offline")
+      api.mockRejectedValueOnce(Error("private details"));
+    else if (reason === "over limit") {
+      for (let i = 25; i < 200; i += 25)
+        api.mockResolvedValueOnce(archiveRows.slice(i, i + 26));
+    } else
+      api
+        .mockResolvedValueOnce(
+          reason === "missing"
+            ? []
+            : reason === "duplicate"
+              ? [last, rows[2]]
+              : [{ ...last, read_only: reason === "shared" }],
+        )
+        .mockResolvedValueOnce([
+          { ...rows[0], revision: reason === "changed" ? 2 : 1 },
+        ]);
+    await startArchive();
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /No file created/,
+    );
+    expect(screen.getByRole("alert")).not.toHaveTextContent("private details");
+    expect(download).not.toHaveBeenCalled();
+    expect(screen.getByText("Download saved shifts (JSON)")).toBeEnabled();
+  },
+);
+it("stops an in-flight download when the owner leaves", async () => {
+  let finish!: (data: unknown) => void;
+  const api = vi
+    .mocked(request)
+    .mockResolvedValueOnce(archiveRows.slice(0, 6))
+    .mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    )
+    .mockResolvedValueOnce([archiveRows[0]]);
+  const view = await startArchive();
+  view.unmount();
+  finish(archiveRows.slice(0, 6));
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  expect(api).toHaveBeenCalledTimes(2);
+  expect(download).not.toHaveBeenCalled();
+});
+
+it("includes the 200th shift without a ninth batch", async () => {
+  const rows = archiveRows.slice(0, 200);
+  const api = vi.mocked(request).mockResolvedValueOnce(rows.slice(0, 6));
+  for (let i = 0; i < 200; i += 25)
+    api.mockResolvedValueOnce(rows.slice(i, i + 26));
+  api.mockResolvedValueOnce(rows.slice(0, 1));
+  await startArchive();
+  await waitFor(() => expect(download).toHaveBeenCalledTimes(1));
+  const file = JSON.parse(vi.mocked(download).mock.calls[0][0]);
+  expect(file.shifts).toHaveLength(200);
+  expect(file.shifts[199].label).toBe(rows[199].label);
+  expect(api).toHaveBeenCalledTimes(10);
 });

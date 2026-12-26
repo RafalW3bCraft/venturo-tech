@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { formatDuration, formatMinor, type Span, type BreakSpan } from "./cost";
 import { download, request } from "./work";
 
@@ -27,14 +27,154 @@ export type SavedRecord = {
 const pageSize = 5;
 type Boundary = { before: string; before_id: string };
 
+function exportFields(r: SavedRecord) {
+  return {
+    label: r.label,
+    revision: r.revision,
+    saved_at: r.saved_at,
+    shift_start: r.shift_start,
+    shift_end: r.shift_end,
+    intervals: r.intervals,
+    breaks: r.breaks,
+    currency: r.currency,
+    rate_minor: r.rate_minor,
+    basis: r.basis,
+    confirmed_seconds: r.confirmed_seconds,
+    planned_excluded_seconds: r.planned_excluded_seconds,
+    eligible_seconds: r.eligible_seconds,
+    suspected_seconds: r.suspected_seconds,
+    estimated_cost_minor: r.estimated_cost_minor,
+  };
+}
+
+function sameVersion(a: SavedRecord, b?: SavedRecord) {
+  return (
+    a.id === b?.id && a.saved_at === b.saved_at && a.revision === b.revision
+  );
+}
+
+const batchSize = 25;
+const maxShifts = 200;
+const tooMany = "Over 200 shifts. Download each page separately.";
+const changed = "Saved shifts changed. Try again when editing has stopped.";
+const retryExport =
+  "Check your connection and try again, or download one page at a time.";
+
+function AllShifts({
+  practice,
+  memberId,
+  locked,
+}: {
+  memberId: number;
+  practice: boolean;
+  locked: boolean;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState("");
+  const [count, setCount] = useState(0);
+  const active = useRef(true);
+  useEffect(() => {
+    active.current = true;
+    return () => {
+      active.current = false;
+    };
+  }, []);
+
+  async function collect() {
+    if (busy || locked) return;
+    setBusy(true);
+    setFailure("");
+    setCount(0);
+    const seen = new Set<number>();
+    const shifts: ReturnType<typeof exportFields>[] = [];
+    let newest: SavedRecord | undefined;
+    let expected: SavedRecord | undefined;
+    const query = new URLSearchParams({ limit: String(batchSize + 1) });
+    try {
+      // The extra row has to be first in the next batch, even for timestamp ties.
+      for (;;) {
+        const batch = await request<SavedRecord[]>(
+          "costs/shifts?" + query,
+          undefined,
+          memberId,
+        );
+        if (!active.current) return;
+        if (
+          !batch.length ||
+          batch.length > batchSize + 1 ||
+          (expected && !sameVersion(expected, batch[0]))
+        )
+          return setFailure(changed);
+        newest ??= batch[0];
+        for (const row of batch.slice(0, batchSize)) {
+          if (row.read_only || row.shared_by || seen.has(row.id))
+            return setFailure(changed);
+          seen.add(row.id);
+          shifts.push(exportFields(row));
+        }
+        expected = batch[batchSize];
+        if (!expected) break;
+        if (shifts.length >= maxShifts) return setFailure(tooMany);
+        const last = batch[batchSize - 1];
+        query.set("before", last.saved_at);
+        query.set("before_id", String(last.id));
+      }
+      // Saving an older record can move it ahead of a cursor we already passed.
+      const [latest] = await request<SavedRecord[]>(
+        "costs/shifts?limit=1",
+        undefined,
+        memberId,
+      );
+      if (!active.current) return;
+      if (!sameVersion(newest, latest)) return setFailure(changed);
+      download(
+        JSON.stringify({
+          format: "venturo.all-saved-shifts.v1",
+          practice,
+          count: shifts.length,
+          shifts,
+        }),
+        "venturo-all-saved-shifts.json",
+        "application/json",
+      );
+      setCount(shifts.length);
+    } catch {
+      if (active.current) setFailure(retryExport);
+    } finally {
+      if (active.current) setBusy(false);
+    }
+  }
+  return (
+    <div className="dg-strip">
+      <button type="button" disabled={locked || busy} onClick={collect}>
+        Download all saved shifts (JSON)
+      </button>
+      <span>
+        Up to {maxShifts} of your own shifts across all pages. Latest saved
+        versions only. Keep this file private.
+      </span>
+      <span role="status">
+        {busy
+          ? "Collecting saved shifts…"
+          : count
+            ? "Prepared " + count + " shifts. Check your downloads."
+            : ""}
+      </span>
+      {failure && <span role="alert">No file created. {failure}</span>}
+    </div>
+  );
+}
+
 export default function ShiftList({
   memberId,
   shared = false,
+  practice = false,
   open,
   locked,
 }: {
   memberId: number;
   shared?: boolean;
+  practice?: boolean;
   open: (r: SavedRecord) => void;
   locked: boolean;
 }) {
@@ -76,26 +216,15 @@ export default function ShiftList({
   }
   function exportPage() {
     if (shared || !shown.length || shown.some((r) => r.read_only)) return;
-    const shifts = shown.map((r) => ({
-      label: r.label,
-      revision: r.revision,
-      saved_at: r.saved_at,
-      shift_start: r.shift_start,
-      shift_end: r.shift_end,
-      intervals: r.intervals,
-      breaks: r.breaks,
-      currency: r.currency,
-      rate_minor: r.rate_minor,
-      basis: r.basis,
-      confirmed_seconds: r.confirmed_seconds,
-      planned_excluded_seconds: r.planned_excluded_seconds,
-      eligible_seconds: r.eligible_seconds,
-      suspected_seconds: r.suspected_seconds,
-      estimated_cost_minor: r.estimated_cost_minor,
-    }));
+    const shifts = shown.map(exportFields);
     download(
       JSON.stringify(
-        { format: "venturo.saved-shifts.v1", page: pages.length + 1, shifts },
+        {
+          format: "venturo.saved-shifts.v1",
+          practice,
+          page: pages.length + 1,
+          shifts,
+        },
         null,
         2,
       ),
@@ -194,6 +323,17 @@ export default function ShiftList({
           </span>
         </div>
       )}
+      {!shared &&
+        rows &&
+        shown.length > 0 &&
+        (pages.length > 0 || rows.length > pageSize) && (
+          <AllShifts
+            practice={practice}
+            key={memberId}
+            memberId={memberId}
+            locked={locked}
+          />
+        )}
     </section>
   );
 }

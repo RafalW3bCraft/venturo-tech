@@ -805,6 +805,7 @@ export default function CostPanel({
       )}
       <ShiftList
         key={me.id + "-" + refresh}
+        practice={!!me.trial}
         memberId={me.id}
         open={open}
         locked={busy || shareBusy}
