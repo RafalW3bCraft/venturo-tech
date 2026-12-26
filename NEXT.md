@@ -4,8 +4,9 @@
 
 - HackerEarth showed **Published** for the FORGE 2027 Track 6 idea and the earlier ContextCon Challenge 7 entry. Preserve both. Do not submit another copy, even if a different team dashboard is empty.
 - Two-tab recovery was verified on [963a441](https://github.com/RafalW3bCraft/venturo-tech/commit/963a441caff3dc88c9f371194138796987ad4776). The newer ₹600 correction survived, and the older tab kept its ₹700 draft as a separate record. Both persisted after reload. Trial ended.
-- This follow-up also guards sharing and marks unsaved edits. 169 Python tests, 58 frontend tests, formatting, lint, build and disposable database restore passed. See [release evidence](docs/forge-2027/RELEASE_REPORT.md).
-- Render follows `contextcon/venturo-tech`. Use 963a441 as the pre-sharing-change rollback point. No schema change. Check live revision before making changes. Older tabs need a fresh page and the current revision to grant new access.
+- Saved and shared shifts now have older and newer pages. Owners can download the saved records on the current page. Check a six-record trial on the deployed version, including the one-record second page and its JSON. The published proposal archive predates this update.
+- The current release passed 209 Python tests and 60 frontend tests. Two optional provider tests skipped. [Release evidence](docs/forge-2027/RELEASE_REPORT.md) records the payload measurement and restore scope.
+- Render follows `contextcon/venturo-tech`. Check Render and both branch heads before editing. The rollback target for the history update is [b45b901](https://github.com/RafalW3bCraft/venturo-tech/commit/b45b90129a738c80de68361220ec35caa420eeae). No schema change. Redeploy that release if needed and preserve Git history.
 - Treat the current service as a supervised pilot. Resolve database continuity before 16 January 2027. Verify a dedicated translation key, measured usage and bilingual checks before a prototype demo.
 - Phase 2 depends on shortlisting. Confirm organizer instructions before publishing a recording or more materials.
 

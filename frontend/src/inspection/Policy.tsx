@@ -28,6 +28,15 @@ function Privacy() {
         sharing. Revocation stops future access through the service but cannot
         recall copies.
       </p>
+      <h2>Downloading your shifts</h2>
+      <p>
+        A JSON download contains the saved shifts on the page you are viewing.
+        It can include labels, times, rates and cost estimates. It excludes
+        unsaved edits, past revisions, recipient lists, translation notes and
+        records shared with you. Visit each page to save older shifts. Downloads
+        are unencrypted files on your device. Store them privately. Signing out,
+        ending a trial or revoking access cannot erase those copies.
+      </p>
       <h2>Optional processing</h2>
       <ul>
         <li>
@@ -104,6 +113,13 @@ function Terms() {
         Do not interfere with other users, evade limits, automate bulk signups,
         probe accounts, overload the service or submit unlawful content. We may
         limit or suspend access for misuse or to protect the service.
+      </p>
+      <h2>Sharing and exports</h2>
+      <p>
+        Only share records with authorised colleagues. A new recipient gets
+        read-only access to the reviewed record, including later saved updates,
+        until access is revoked. Check the address and permissions before
+        sharing. Protect downloaded files and remove copies from shared devices.
       </p>
       <h2>Costs, availability and responsibility</h2>
       <p>

@@ -1,3 +1,4 @@
+import ShiftList, { type SavedRecord } from "./ShiftList";
 import Handover from "./Handover";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -7,9 +8,7 @@ import {
   fromLocalInput,
   parseRateToMinor,
   toLocalInput,
-  type BreakSpan,
   type IntervalStatus,
-  type Span,
 } from "./cost";
 import { request, type Member } from "./work";
 
@@ -21,27 +20,6 @@ type Row = {
   label: string;
 };
 type BreakRow = { id: string; start: string; end: string };
-type SavedRecord = {
-  id: number;
-  shift_key: string;
-  label: string;
-  shift_start: string;
-  shift_end: string;
-  intervals: Span[];
-  breaks: BreakSpan[];
-  rate_minor: number | null;
-  currency: string;
-  basis: string;
-  confirmed_seconds: number;
-  planned_excluded_seconds: number;
-  eligible_seconds: number;
-  suspected_seconds: number;
-  estimated_cost_minor: number | null;
-  revision: number;
-  saved_at: string;
-  read_only?: boolean;
-  shared_by?: string;
-};
 type Share = { recipient_uid: number; email: string; created: string };
 // Compare only editable values. PostgreSQL can reorder JSON object keys.
 type ShiftFields = Pick<
@@ -108,8 +86,6 @@ export default function CostPanel({
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-  const [records, setRecords] = useState<SavedRecord[]>([]);
-  const [listError, setListError] = useState("");
   const [refresh, setRefresh] = useState(0);
   const [currentId, setCurrentId] = useState<number | null>(null);
   const [readOnly, setReadOnly] = useState(false);
@@ -120,9 +96,6 @@ export default function CostPanel({
   const [shareMessage, setShareMessage] = useState("");
   const [shareError, setShareError] = useState("");
   const [sharesError, setSharesError] = useState("");
-  const [sharedRecords, setSharedRecords] = useState<SavedRecord[]>([]);
-  const [sharedError, setSharedError] = useState("");
-  const [refreshShared, setRefreshShared] = useState(0);
   const parsedRate = parseRateToMinor(rateText);
   const rateMinor = parsedRate === "invalid" ? null : parsedRate;
   const draft = useMemo<ShiftFields>(
@@ -222,35 +195,6 @@ export default function CostPanel({
     errors.join(" "),
     onSummary,
   ]);
-  useEffect(() => {
-    let live = true;
-    setListError("");
-    request<SavedRecord[]>("costs/shifts", undefined, me.id)
-      .then((data) => {
-        if (live) setRecords(data);
-      })
-      .catch(() => {
-        if (live) setListError("Saved shift records unavailable.");
-      });
-    return () => {
-      live = false;
-    };
-  }, [me.id, refresh]);
-  useEffect(() => {
-    let live = true;
-    if (me.trial) return;
-    setSharedError("");
-    request<SavedRecord[]>("costs/shifts/shared", undefined, me.id)
-      .then((data) => {
-        if (live) setSharedRecords(data);
-      })
-      .catch(() => {
-        if (live) setSharedError("Shared records unavailable.");
-      });
-    return () => {
-      live = false;
-    };
-  }, [me.id, refreshShared]);
   useEffect(() => {
     if (me.trial || currentId === null || readOnly) {
       setShares([]);
@@ -859,86 +803,21 @@ export default function CostPanel({
           </button>
         </div>
       )}
-      <div className="dg-strip">
-        <strong>Saved shift records</strong>
-        <span>Only your own records are listed.</span>
-      </div>
-      {listError ? (
-        <p role="alert">
-          {listError}{" "}
-          <button type="button" onClick={() => setRefresh((n) => n + 1)}>
-            Retry
-          </button>
-        </p>
-      ) : records.length === 0 ? (
-        <p>No saved shift records yet.</p>
-      ) : (
-        <ul className="dg-cost-records">
-          {records.slice(0, 5).map((record) => (
-            <li key={record.id}>
-              <span>
-                {record.label || "Unnamed shift"} ·{" "}
-                {new Date(record.shift_start).toLocaleString()} · revision{" "}
-                {record.revision} · {formatDuration(record.eligible_seconds)} ·{" "}
-                {record.estimated_cost_minor === null
-                  ? "cost unknown"
-                  : formatMinor(record.estimated_cost_minor, record.currency)}
-              </span>
-              <button
-                type="button"
-                disabled={busy || shareBusy}
-                onClick={() => open(record)}
-              >
-                Open
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+      <ShiftList
+        key={me.id + "-" + refresh}
+        memberId={me.id}
+        open={open}
+        locked={busy || shareBusy}
+      />
       {!me.trial && (
         <>
-          <div className="dg-strip">
-            <strong>Shared with you</strong>
-            <span>Read-only records another account shared for handover.</span>
-          </div>
-          {sharedError ? (
-            <p role="alert">
-              {sharedError}{" "}
-              <button
-                type="button"
-                onClick={() => setRefreshShared((n) => n + 1)}
-              >
-                Retry
-              </button>
-            </p>
-          ) : sharedRecords.length === 0 ? (
-            <p>No shift records shared with you.</p>
-          ) : (
-            <ul className="dg-cost-records">
-              {sharedRecords.slice(0, 5).map((record) => (
-                <li key={record.id}>
-                  <span>
-                    {record.label || "Unnamed shift"} · shared by{" "}
-                    {record.shared_by || "owner"} · revision {record.revision} ·{" "}
-                    {formatDuration(record.eligible_seconds)} ·{" "}
-                    {record.estimated_cost_minor === null
-                      ? "cost unknown"
-                      : formatMinor(
-                          record.estimated_cost_minor,
-                          record.currency,
-                        )}
-                  </span>
-                  <button
-                    type="button"
-                    disabled={busy || shareBusy}
-                    onClick={() => open(record)}
-                  >
-                    Open shared record
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
+          <ShiftList
+            key={"shared-" + me.id}
+            memberId={me.id}
+            shared
+            open={open}
+            locked={busy || shareBusy}
+          />
           <div className="dg-strip">
             <strong>Handover sharing</strong>
             <span>Recipients can view and export, never edit or reshare.</span>

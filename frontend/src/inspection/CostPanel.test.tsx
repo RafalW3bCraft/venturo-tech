@@ -7,7 +7,7 @@ import {
   waitFor,
 } from "@testing-library/react";
 import CostPanel from "./CostPanel";
-import { request } from "./work";
+import { request, download } from "./work";
 vi.mock("./work", () => ({ request: vi.fn(), download: vi.fn() }));
 afterEach(() => {
   cleanup();
@@ -84,13 +84,13 @@ it("updates the expected revision after saving and locks Open during the next sa
   api
     .mockResolvedValueOnce([saved])
     .mockResolvedValueOnce({ ...saved, revision: 2, label: "Adjusted" })
-    .mockResolvedValueOnce([{ ...saved, revision: 2 }])
+    .mockResolvedValueOnce([{ ...saved, revision: 2, label: "Adjusted" }])
     .mockReturnValueOnce(
       new Promise((resolve) => {
         finish = resolve;
       }),
     )
-    .mockResolvedValueOnce([]);
+    .mockResolvedValueOnce([{ ...saved, revision: 2, label: "Adjusted" }]);
   render(<CostPanel me={me} onSummary={() => {}} />);
   fireEvent.click(await screen.findByText("Open"));
   fireEvent.change(screen.getByLabelText("Shift name"), {
@@ -98,6 +98,7 @@ it("updates the expected revision after saving and locks Open during the next sa
   });
   fireEvent.click(screen.getByText("Save shift record"));
   await screen.findByText(/Saved revision 2/);
+  await screen.findByText("Open");
   fireEvent.click(screen.getByText("Save shift record"));
   expect(screen.getByText("Open")).toBeDisabled();
   expect(api.mock.calls[3][1]).toMatchObject({ expected_revision: 2 });
@@ -108,7 +109,7 @@ it("updates the expected revision after saving and locks Open during the next sa
 it("hides a stale confirmation, disables sharing, and restores it on exact undo", async () => {
   const api = vi.mocked(request);
   api.mockImplementation(async (path) =>
-    path === "costs/shifts" ? [saved] : [],
+    path === "costs/shifts?limit=6" ? [saved] : [],
   );
   render(<CostPanel me={{ ...me, trial: false }} onSummary={() => {}} />);
   fireEvent.click(await screen.findByText("Open"));
@@ -142,4 +143,69 @@ it("hides a stale confirmation, disables sharing, and restores it on exact undo"
   );
   expect(await screen.findByText("Review the changed shift.")).toBeVisible();
   expect(screen.getByText("Share record")).toBeDisabled();
+});
+
+it("reaches older shifts, retries a failed page, and exports only saved owner rows", async () => {
+  const page = Array.from({ length: 6 }, (_, i) => ({
+    ...saved,
+    id: 10 - i,
+    label: "Batch " + (10 - i),
+    saved_at: "2026-12-25T10:00:00.123456Z",
+  }));
+  const api = vi.mocked(request);
+  api
+    .mockResolvedValueOnce(page)
+    .mockRejectedValueOnce(new Error("Offline"))
+    .mockResolvedValueOnce(page.slice(5))
+    .mockResolvedValueOnce(page);
+  render(<CostPanel me={me} onSummary={() => {}} />);
+  fireEvent.click(await screen.findByText("Older shifts"));
+  expect(await screen.findByRole("alert")).toHaveTextContent("unavailable");
+  expect(screen.queryByText(/Download saved shifts/)).toBeNull();
+  fireEvent.click(screen.getByText("Retry"));
+  await screen.findByText(/Batch 5/);
+  expect(api.mock.calls[2][0]).toContain("before_id=6");
+  expect(api.mock.calls[2][0]).toContain("123456Z");
+  fireEvent.click(screen.getByText("Open"));
+  fireEvent.change(screen.getByLabelText("Shift name"), {
+    target: { value: "Never saved" },
+  });
+  fireEvent.click(screen.getByText(/Download saved shifts/));
+  const [text] = vi.mocked(download).mock.calls[0];
+  expect(JSON.parse(text).shifts).toHaveLength(1);
+  expect(JSON.parse(text).shifts[0].label).toBe("Batch 5");
+  expect(text).not.toMatch(/Never saved|practice@example|trial-shift-1/);
+  fireEvent.click(screen.getByText("Newer shifts"));
+  expect(await screen.findByText(/Batch 10/)).toBeVisible();
+  expect(screen.getByLabelText("Shift name")).toHaveValue("Never saved");
+});
+
+it("keeps the recipient's shared pages out of the owner's download", async () => {
+  const api = vi.mocked(request);
+  const shared = Array.from({ length: 6 }, (_, i) => ({
+    ...saved,
+    id: 30 - i,
+    label: "Shared batch " + i,
+    saved_at: "2026-12-25T10:00:00Z",
+    read_only: true,
+    shared_by: "owner@example.invalid",
+  }));
+  api.mockImplementation(async (path) =>
+    path.startsWith("costs/shifts/shared")
+      ? path.includes("before_id=")
+        ? shared.slice(5)
+        : shared
+      : [saved],
+  );
+  render(<CostPanel me={{ ...me, trial: false }} onSummary={() => {}} />);
+  fireEvent.click(await screen.findByText("Older shifts"));
+  await screen.findByText(/Shared batch 5/);
+  expect(screen.getAllByText(/Download saved shifts/)).toHaveLength(1);
+  fireEvent.click(screen.getByText(/Download saved shifts/));
+  const [text] = vi.mocked(download).mock.calls[0];
+  expect(text).not.toMatch(/owner@example|Shared batch/);
+  expect(JSON.parse(text).shifts[0].label).toBe("Line A");
+  fireEvent.click(screen.getByText("Open shared record"));
+  expect(screen.getByLabelText("Shift name")).toBeDisabled();
+  expect(screen.getByText("Save shift record")).toBeDisabled();
 });

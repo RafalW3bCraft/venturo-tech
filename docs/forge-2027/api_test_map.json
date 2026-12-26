@@ -46,6 +46,8 @@
     "tests/integration/test_costs.py::test_revision_history_is_recorded"
   ],
   "GET /api/work/costs/shifts": [
+    "tests/integration/test_costs.py::test_shift_history_beyond_default_window",
+    "tests/integration/test_costs.py::test_shift_pages_are_scoped_stable_and_bounded",
     "tests/integration/test_costs.py::test_save_idempotency_revisions_and_isolation"
   ],
   "GET /api/work/costs/shifts/{rid}": [
@@ -134,6 +136,7 @@
     "tests/integration/test_workspace.py::test_provider_boundaries"
   ],
   "GET /api/work/costs/shifts/shared": [
+    "tests/integration/test_costs.py::test_shift_pages_are_scoped_stable_and_bounded",
     "tests/integration/test_costs.py::test_handover_share_is_scoped_read_only_and_revocable"
   ],
   "POST /api/work/costs/shifts/{rid}/share": [

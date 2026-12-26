@@ -65,10 +65,12 @@ export async function identity(): Promise<Member | null> {
   if (!r.ok) throw Error("Workspace unavailable. Try again shortly.");
   return r.json();
 }
-export function download(text: string, name: string) {
-  const url = URL.createObjectURL(
-    new Blob([text], { type: "text/plain;charset=utf-8" }),
-  );
+export function download(
+  text: string,
+  name: string,
+  type = "text/plain;charset=utf-8",
+) {
+  const url = URL.createObjectURL(new Blob([text], { type }));
   const a = document.createElement("a");
   a.download = name;
   a.href = url;

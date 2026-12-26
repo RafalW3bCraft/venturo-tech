@@ -13,7 +13,7 @@ import json
 from datetime import datetime, timezone
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from .workspace import Form, database, session, throttle
@@ -327,12 +327,31 @@ def save_shift(data: SavedShift, u: Annotated[dict, Depends(session)]):
     return load(row)
 
 
+class ShiftPage(BaseModel):
+    limit: int = Field(default=50, ge=1, le=50)
+    before: datetime | None = None
+    before_id: int | None = Field(default=None, ge=1, le=2**63 - 1)
+
+    @model_validator(mode="after")
+    def valid_boundary(self) -> ShiftPage:
+        if (self.before is None) != (self.before_id is None):
+            raise ValueError("Use both saved timestamp and record ID.")
+        if self.before is not None and self.before.utcoffset() is None:
+            raise ValueError("Use a timezone-aware saved timestamp.")
+        return self
+
+    def params(self, user_id: int) -> tuple:
+        return user_id, self.before, self.before, self.before_id, self.limit
+
+
 @router.get("/shifts")
-def list_shifts(u: Annotated[dict, Depends(session)]):
+def list_shifts(u: Annotated[dict, Depends(session)], page: Annotated[ShiftPage, Query()]):
     with database() as db:
         rows = db.execute(
-            "select * from vt_shift_costs where uid=%s order by updated desc, id desc limit 50",
-            (u["id"],),
+            """select * from vt_shift_costs where uid=%s
+            and (%s::timestamptz is null or (updated,id) < (%s,%s))
+            order by updated desc, id desc limit %s""",
+            page.params(u["id"]),
         ).fetchall()
     return [load(row) for row in rows]
 
@@ -362,14 +381,18 @@ def owned(db, rid: int, uid: int):
 
 
 @router.get("/shifts/shared")
-def list_shared_shifts(u: Annotated[dict, Depends(session)]):
+def list_shared_shifts(
+    u: Annotated[dict, Depends(session)], page: Annotated[ShiftPage, Query()]
+):
     with database() as db:
         rows = db.execute(
             """select c.*, o.email as owner_email from vt_shift_cost_shares s
             join vt_shift_costs c on c.id=s.record_id
             join vt_users o on o.id=c.uid
-            where s.recipient_uid=%s order by c.updated desc, c.id desc limit 50""",
-            (u["id"],),
+            where s.recipient_uid=%s
+            and (%s::timestamptz is null or (c.updated,c.id) < (%s,%s))
+            order by c.updated desc, c.id desc limit %s""",
+            page.params(u["id"]),
         ).fetchall()
     return [load(row, shared_by=row["owner_email"]) for row in rows]
 

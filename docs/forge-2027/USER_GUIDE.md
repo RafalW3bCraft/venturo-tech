@@ -56,7 +56,17 @@
    confirmed interruption/cost section. The print view includes the same impact
    record. Saved shift records can be reopened from the list under the form.
 
-Only your own saved records are listed in **Saved shift records**. To pass a
+**Saved shift records** lists your shifts, most recently updated first.
+Select **Older shifts** or **Newer shifts** to move five records at a time.
+**Shared with you** has its own page controls.
+
+Choose **Download saved shifts (JSON)** on each page you want to keep. Check
+the count beside the button. The file includes the saved times, labels, rates
+and estimates on that page. It excludes unsaved edits, past revisions and
+records shared with you. Keep downloads private and remove them from shared
+devices. Ending a trial or revoking access cannot erase a downloaded file.
+
+To pass a
 record to the next shift, open it, enter the reviewer's account email under
 **Handover sharing** and choose **Share record**. The reviewer sees it under
 **Shared with you**, opens it read-only and can export the report, but cannot

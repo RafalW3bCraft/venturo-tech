@@ -2,6 +2,14 @@
 
 [7c1c4ef](https://github.com/RafalW3bCraft/venturo-tech/commit/7c1c4ef2019b5c9627c034dd1d2926dc9aae9b11) was live on Render at 03:32 UTC. The public readiness endpoint returned ready. The service supports supervised exercises with fictional records. Industrial use is still blocked.
 
+## Finding and downloading older shifts · 26 December
+
+The interface previously showed only five records and the API stopped at 50. Saved and shared shifts now have independent pages ordered by saved time and record ID, including when two saves have identical timestamps. Each list fetches up to six records to display five and determine if another page exists. Existing callers still receive up to 50 by default. The owner's JSON file contains only saved records on the visible page. It omits internal keys, recipient lists, shared records, drafts and earlier revisions. This file cannot restore a workspace.
+
+In a disposable PostgreSQL test, 51 synthetic records were reached exactly once across 11 pages. The initial response body fell from 37,093 bytes to 4,453 bytes (88% smaller). This measures uncompressed response bytes for that dataset only. It does not measure latency, compute, bandwidth across all pages or operating cost.
+
+209 Python tests and 60 frontend tests passed. Two optional provider tests skipped without local configuration. API statement coverage was 85% overall and 96% for costs. All 56 mounted routes had valid test references. Ruff, formatting, type checking and the production build passed. The optional HLS chunk still exceeds the 500 kB build warning threshold. A separate-schema restore verified login, presets, an event and a revised shift using synthetic data. A production backup, restore drill and database continuity plan are still outstanding.
+
 ## Sharing the reviewed shift · 26 December
 
 A shift can be edited in the current tab or corrected elsewhere. The form now distinguishes unsaved edits from a saved revision and pauses new grants while the draft differs. Reverting the edits restores the saved state. A share request must send `expected_revision` with the recipient address. The API locks the owned record, compares revisions and returns HTTP 409 on a missing or stale revision before granting access. Existing recipients continue to see subsequent saved updates as disclosed in the privacy notice. Owners can revoke access even while editing.

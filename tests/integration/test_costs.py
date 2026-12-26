@@ -438,3 +438,64 @@ def test_share_requires_reviewed_revision(clients):
     assert b.get(url + "/shared").json() == []
     assert a.post(target, json={**grant, "expected_revision": 2}).is_success
     assert b.get(url + "/shared").json()[0]["label"] == "Other tab"
+
+
+def test_shift_pages_are_scoped_stable_and_bounded(clients):
+    a, b = clients
+    assert a.post("/api/work/register", json=creds).is_success
+    assert b.post("/api/work/register", json=other).is_success
+    path = "/api/work/costs/shifts"
+    ids = []
+    for i in range(7):
+        row = a.post(path, json=shift(label=f"Batch {i}")).json()
+        ids.append(row["id"])
+        assert a.post(
+            f"{path}/{row['id']}/share",
+            json={"email": other["email"], "expected_revision": 1},
+        ).is_success
+    with ws.database() as db:
+        db.execute("update vt_shift_costs set updated='2026-12-25 10:00:00.123456+00'")
+    assert b.post(path, json=shift(label="Separate owner")).is_success
+    for client, url in ((a, path), (b, path + "/shared")):
+        page = client.get(url, params={"limit": 5}).json()
+        assert [r["id"] for r in page] == ids[::-1][:5]
+        last = page[-1]
+        params = {"before": last["saved_at"], "before_id": last["id"], "limit": 5}
+        older = client.get(url, params=params).json()
+        assert [r["id"] for r in older] == [ids[1], ids[0]]
+        assert all(r["read_only"] == (client is b) for r in older)
+        assert client.get(url, params={"limit": 51}).status_code == 422
+        assert client.get(url, params={"before_id": 1}).status_code == 422
+        assert client.get(url, params={**params, "before": "2026-12-25"}).status_code == 422
+    assert len(a.get(path).json()) == 7
+    assert b.get(path, params=params).json() == []
+    assert a.get(path + "/shared", params=params).json() == []
+
+
+def test_shift_history_beyond_default_window(clients):
+    """Measure response sizes against a deterministic 51-record workload."""
+    a, _ = clients
+    assert a.post("/api/work/register", json=creds).is_success
+    path = "/api/work/costs/shifts"
+    ids = []
+    for i in range(51):
+        saved = a.post(path, json=shift(label=f"Line {i:02}"))
+        assert saved.is_success
+        ids.append(saved.json()["id"])
+    baseline = a.get(path)
+    assert len(baseline.json()) == 50
+    query = {"limit": 6}
+    seen = []
+    while True:
+        response = a.get(path, params=query)
+        assert response.is_success
+        page = response.json()
+        if not seen:
+            print(f"default={len(baseline.content)} bytes, first page={len(response.content)} bytes")
+            assert len(response.content) < len(baseline.content) / 4
+        seen.extend(item["id"] for item in page[:5])
+        if len(page) <= 5:
+            break
+        assert len(seen) <= len(ids)
+        query.update(before=page[4]["saved_at"], before_id=page[4]["id"])
+    assert seen == ids[::-1]
