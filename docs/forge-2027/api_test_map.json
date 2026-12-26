@@ -137,6 +137,7 @@
     "tests/integration/test_costs.py::test_handover_share_is_scoped_read_only_and_revocable"
   ],
   "POST /api/work/costs/shifts/{rid}/share": [
+    "tests/integration/test_costs.py::test_share_requires_reviewed_revision",
     "tests/integration/test_costs.py::test_handover_share_is_scoped_read_only_and_revocable"
   ],
   "GET /api/work/costs/shifts/{rid}/shares": [

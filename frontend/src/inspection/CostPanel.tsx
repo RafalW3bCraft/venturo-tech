@@ -43,6 +43,35 @@ type SavedRecord = {
   shared_by?: string;
 };
 type Share = { recipient_uid: number; email: string; created: string };
+// Compare only editable values. PostgreSQL can reorder JSON object keys.
+type ShiftFields = Pick<
+  SavedRecord,
+  | "label"
+  | "shift_start"
+  | "shift_end"
+  | "intervals"
+  | "breaks"
+  | "rate_minor"
+  | "currency"
+  | "basis"
+>;
+function signature(fields: ShiftFields) {
+  return JSON.stringify([
+    fields.label,
+    fields.shift_start,
+    fields.shift_end,
+    fields.rate_minor,
+    fields.currency,
+    fields.basis,
+    fields.intervals.map((r) => [r.id, r.start, r.end, r.status, r.label]),
+    fields.breaks.map((r) => [r.id, r.start, r.end]),
+  ]);
+}
+function isRevisionConflict(e: unknown) {
+  return (
+    e instanceof Error && "conflict" in e && e.conflict === "shift-revision"
+  );
+}
 function initialShift() {
   const end = new Date();
   end.setSeconds(0, 0);
@@ -72,6 +101,7 @@ export default function CostPanel({
   const [currency, setCurrency] = useState("INR");
   const [basis, setBasis] = useState("");
   const [shiftKey, setShiftKey] = useState<string>(newKey);
+  const [savedFields, setSavedFields] = useState("");
   const [revision, setRevision] = useState(0);
   const [handoverSession, setHandoverSession] = useState(0);
   const [conflict, setConflict] = useState(false);
@@ -95,27 +125,44 @@ export default function CostPanel({
   const [refreshShared, setRefreshShared] = useState(0);
   const parsedRate = parseRateToMinor(rateText);
   const rateMinor = parsedRate === "invalid" ? null : parsedRate;
+  const draft = useMemo<ShiftFields>(
+    () => ({
+      label: label.trim(),
+      shift_start: fromLocalInput(shiftStart),
+      shift_end: fromLocalInput(shiftEnd),
+      intervals: rows.map((row) => ({
+        ...row,
+        start: fromLocalInput(row.start),
+        end: fromLocalInput(row.end),
+      })),
+      breaks: breaks.map((row) => ({
+        ...row,
+        start: fromLocalInput(row.start),
+        end: fromLocalInput(row.end),
+      })),
+      rate_minor: rateMinor,
+      currency,
+      basis: basis.trim(),
+    }),
+    [label, shiftStart, shiftEnd, rows, breaks, rateMinor, currency, basis],
+  );
   const result = useMemo(
     () =>
       computeCost({
-        shiftStart: fromLocalInput(shiftStart),
-        shiftEnd: fromLocalInput(shiftEnd),
-        intervals: rows.map((row) => ({
-          ...row,
-          start: fromLocalInput(row.start),
-          end: fromLocalInput(row.end),
-        })),
-        breaks: breaks.map((row) => ({
-          ...row,
-          start: fromLocalInput(row.start),
-          end: fromLocalInput(row.end),
-        })),
-        rateMinor,
-        currency,
-        basis,
+        shiftStart: draft.shift_start,
+        shiftEnd: draft.shift_end,
+        intervals: draft.intervals,
+        breaks: draft.breaks,
+        rateMinor: draft.rate_minor,
+        currency: draft.currency,
+        basis: draft.basis,
       }),
-    [shiftStart, shiftEnd, rows, breaks, rateMinor, currency, basis],
+    [draft],
   );
+  const dirty =
+    currentId !== null &&
+    !readOnly &&
+    (parsedRate === "invalid" || signature(draft) !== savedFields);
   const errors = [...result.errors];
   if (parsedRate === "invalid")
     errors.unshift("Enter a non-negative rate with at most two decimals.");
@@ -226,14 +273,22 @@ export default function CostPanel({
     };
   }, [me.id, currentId, readOnly, refresh]);
   async function shareRecord() {
-    if (currentId === null || shareBusy || !shareEmail.trim()) return;
+    if (
+      currentId === null ||
+      dirty ||
+      conflict ||
+      busy ||
+      shareBusy ||
+      !shareEmail.trim()
+    )
+      return;
     setShareBusy(true);
     setShareMessage("");
     setShareError("");
     try {
       const shared = await request<{ ok: boolean; email: string }>(
         "costs/shifts/" + currentId + "/share",
-        { email: shareEmail.trim() },
+        { email: shareEmail.trim(), expected_revision: revision },
         me.id,
       );
       setShareEmail("");
@@ -250,6 +305,10 @@ export default function CostPanel({
         setSharesError("Sharing details unavailable. Refresh to check.");
       }
     } catch (e) {
+      if (isRevisionConflict(e)) {
+        setConflict(true);
+        setRefresh((n) => n + 1);
+      }
       setShareError(
         e instanceof Error ? e.message : "Shift record could not be shared.",
       );
@@ -357,6 +416,7 @@ export default function CostPanel({
     detachDraft();
   }
   function detachDraft() {
+    setSavedFields("");
     setRevision(0);
     setConflict(false);
     setShiftKey(newKey());
@@ -397,6 +457,7 @@ export default function CostPanel({
     setBasis(record.basis);
     setHandoverSession((n) => n + 1);
     setShiftKey(record.shift_key);
+    setSavedFields(signature(record));
     setRevision(record.revision);
     setConflict(false);
     setShareEmail("");
@@ -427,25 +488,11 @@ export default function CostPanel({
         {
           shift_key: shiftKey,
           expected_revision: revision,
-          label: label.trim(),
-          shift_start: fromLocalInput(shiftStart),
-          shift_end: fromLocalInput(shiftEnd),
-          intervals: rows.map((row) => ({
-            ...row,
-            start: fromLocalInput(row.start),
-            end: fromLocalInput(row.end),
-          })),
-          breaks: breaks.map((row) => ({
-            ...row,
-            start: fromLocalInput(row.start),
-            end: fromLocalInput(row.end),
-          })),
-          rate_minor: rateMinor,
-          currency,
-          basis: basis.trim(),
+          ...draft,
         },
         me.id,
       );
+      setSavedFields(signature(saved));
       setRevision(saved.revision);
       setConflict(false);
       setCurrentId(saved.id);
@@ -463,11 +510,7 @@ export default function CostPanel({
       );
       setRefresh((n) => n + 1);
     } catch (e) {
-      if (
-        e instanceof Error &&
-        "conflict" in e &&
-        e.conflict === "shift-revision"
-      ) {
+      if (isRevisionConflict(e)) {
         setConflict(true);
         setRefresh((n) => n + 1);
       }
@@ -508,7 +551,10 @@ export default function CostPanel({
           can edit or revoke sharing.
         </p>
       )}
-      <fieldset className="dg-cost-form" disabled={readOnly || busy}>
+      <fieldset
+        className="dg-cost-form"
+        disabled={readOnly || busy || shareBusy}
+      >
         <div className="dg-cost-grid">
           <label>
             Shift name
@@ -794,7 +840,13 @@ export default function CostPanel({
           Revisions are kept. Saving unchanged data does not add a revision.
         </span>
       </div>
-      {message && <p role="status">{message}</p>}
+      {dirty && !conflict && !busy ? (
+        <p role="status">
+          Unsaved changes since revision {revision}. Save to update this shift.
+        </p>
+      ) : (
+        !conflict && message && <p role="status">{message}</p>
+      )}
       {error && <p role="alert">{error}</p>}
       {conflict && (
         <div className="dg-strip">
@@ -899,6 +951,11 @@ export default function CostPanel({
             <p>Save or open one of your shift records to share it.</p>
           ) : (
             <>
+              <p>
+                {dirty ? "Save your changes before sharing. " : ""}
+                Recipients can read this record and its future updates until you
+                revoke access.
+              </p>
               <div className="dg-cost-grid">
                 <label>
                   Share with account email
@@ -912,7 +969,9 @@ export default function CostPanel({
                 <button
                   type="button"
                   onClick={shareRecord}
-                  disabled={busy || shareBusy || conflict || !shareEmail.trim()}
+                  disabled={
+                    busy || dirty || shareBusy || conflict || !shareEmail.trim()
+                  }
                 >
                   {shareBusy ? "Sharing…" : "Share record"}
                 </button>

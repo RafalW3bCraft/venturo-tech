@@ -192,21 +192,21 @@ def test_handover_share_is_scoped_read_only_and_revocable(clients):
     assert (
         a.post(
             "/api/work/costs/shifts/" + str(rid) + "/share",
-            json={"email": "missing@example.invalid"},
+            json={"expected_revision": 1, "email": "missing@example.invalid"},
         ).status_code
         == 404
     )
     assert (
         a.post(
             "/api/work/costs/shifts/" + str(rid) + "/share",
-            json={"email": creds["email"]},
+            json={"expected_revision": 1, "email": creds["email"]},
         ).status_code
         == 422
     )
     # Share with b; b can read and export data but not list shares or revoke.
     shared = a.post(
         "/api/work/costs/shifts/" + str(rid) + "/share",
-        json={"email": other["email"]},
+        json={"expected_revision": 1, "email": other["email"]},
     )
     assert shared.status_code == 200
     assert shared.json()["email"] == other["email"]
@@ -214,7 +214,7 @@ def test_handover_share_is_scoped_read_only_and_revocable(clients):
     assert (
         a.post(
             "/api/work/costs/shifts/" + str(rid) + "/share",
-            json={"email": other["email"]},
+            json={"expected_revision": 1, "email": other["email"]},
         ).status_code
         == 200
     )
@@ -418,3 +418,23 @@ def test_stale_shift_cannot_overwrite_another_tab(clients):
     assert latest["revision"] == 2 and latest["rate_minor"] == 72000
     assert latest["label"] == draft["label"]
     assert a.post(path, json={**stale, "expected_revision": 2}).json()["revision"] == 3
+
+
+def test_share_requires_reviewed_revision(clients):
+    a, b = clients
+    assert a.post("/api/work/register", json=creds).is_success
+    assert b.post("/api/work/register", json=other).is_success
+    url = "/api/work/costs/shifts"
+    draft = shift()
+    saved = a.post(url, json=draft).json()
+    target = f"{url}/{saved['id']}/share"
+    grant = {"email": other["email"]}
+    updated = {**draft, "label": "Other tab", "expected_revision": 1}
+    assert a.post(url, json=updated).json()["revision"] == 2
+    assert a.post(target, json=grant).status_code == 409
+    stale = a.post(target, json={**grant, "expected_revision": 1})
+    assert stale.status_code == 409
+    assert stale.headers["X-Venturo-Conflict"] == "shift-revision"
+    assert b.get(url + "/shared").json() == []
+    assert a.post(target, json={**grant, "expected_revision": 2}).is_success
+    assert b.get(url + "/shared").json()[0]["label"] == "Other tab"

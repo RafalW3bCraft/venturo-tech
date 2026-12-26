@@ -3,9 +3,9 @@
 [Live pilot](https://venturo.cv/account) · [Release evidence](docs/forge-2027/RELEASE_REPORT.md) · [Proposal](docs/forge-2027/FORGE_PHASE1.md)
 
 - HackerEarth showed **Published** for the FORGE 2027 Track 6 idea and the earlier ContextCon Challenge 7 entry. Preserve both. Do not submit another copy, even if a different team dashboard is empty.
-- The concurrent edit fix checks the last opened revision under a database lock. Verify with two tabs in one practice workspace. Save different rates from revision 1, check the conflict, then keep the losing draft as a separate record. Do not test with a customer account.
-- Release gates passed for this change on 26 December. 168 Python tests, 57 frontend tests, formatting, lint, build and disposable database restore passed. See [evidence](docs/forge-2027/RELEASE_REPORT.md). Confirm the running SHA on Render before starting any further pass.
-- The previous verified rollback point is [7c1c4ef](https://github.com/RafalW3bCraft/venturo-tech/commit/7c1c4ef2019b5c9627c034dd1d2926dc9aae9b11). Render follows `contextcon/venturo-tech`. Keep documentation updates on the FORGE branch to avoid restarting the pilot.
+- Two-tab recovery was verified on [963a441](https://github.com/RafalW3bCraft/venturo-tech/commit/963a441caff3dc88c9f371194138796987ad4776). The newer ₹600 correction survived, and the older tab kept its ₹700 draft as a separate record. Both persisted after reload. Trial ended.
+- This follow-up also guards sharing and marks unsaved edits. 169 Python tests, 58 frontend tests, formatting, lint, build and disposable database restore passed. See [release evidence](docs/forge-2027/RELEASE_REPORT.md).
+- Render follows `contextcon/venturo-tech`. Use 963a441 as the pre-sharing-change rollback point. No schema change. Check live revision before making changes. Older tabs need a fresh page and the current revision to grant new access.
 - Treat the current service as a supervised pilot. Resolve database continuity before 16 January 2027. Verify a dedicated translation key, measured usage and bilingual checks before a prototype demo.
 - Phase 2 depends on shortlisting. Confirm organizer instructions before publishing a recording or more materials.
 

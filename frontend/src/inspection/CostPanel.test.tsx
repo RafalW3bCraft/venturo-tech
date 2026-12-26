@@ -49,7 +49,7 @@ it("keeps the stale draft, refreshes the list and allows a separate unshared cop
       }),
     )
     .mockResolvedValueOnce([{ ...saved, revision: 2, label: "Corrected" }])
-    .mockResolvedValueOnce({ ...saved, id: 9 })
+    .mockResolvedValueOnce({ ...saved, id: 9, label: "My draft" })
     .mockResolvedValueOnce([]);
   render(<CostPanel me={me} onSummary={() => {}} />);
   fireEvent.click(await screen.findByText("Open"));
@@ -83,7 +83,7 @@ it("updates the expected revision after saving and locks Open during the next sa
   let finish!: (r: unknown) => void;
   api
     .mockResolvedValueOnce([saved])
-    .mockResolvedValueOnce({ ...saved, revision: 2 })
+    .mockResolvedValueOnce({ ...saved, revision: 2, label: "Adjusted" })
     .mockResolvedValueOnce([{ ...saved, revision: 2 }])
     .mockReturnValueOnce(
       new Promise((resolve) => {
@@ -101,6 +101,45 @@ it("updates the expected revision after saving and locks Open during the next sa
   fireEvent.click(screen.getByText("Save shift record"));
   expect(screen.getByText("Open")).toBeDisabled();
   expect(api.mock.calls[3][1]).toMatchObject({ expected_revision: 2 });
-  finish({ ...saved, revision: 2 });
+  finish({ ...saved, revision: 2, label: "Adjusted" });
   await waitFor(() => expect(screen.getByText("Open")).toBeEnabled());
+});
+
+it("hides a stale confirmation, disables sharing, and restores it on exact undo", async () => {
+  const api = vi.mocked(request);
+  api.mockImplementation(async (path) =>
+    path === "costs/shifts" ? [saved] : [],
+  );
+  render(<CostPanel me={{ ...me, trial: false }} onSummary={() => {}} />);
+  fireEvent.click(await screen.findByText("Open"));
+  const email = "reviewer@example.invalid";
+  fireEvent.change(screen.getByLabelText("Share with account email"), {
+    target: { value: email },
+  });
+  const share = screen.getByText("Share record");
+  const label = screen.getByLabelText("Shift name");
+  expect(share).toBeEnabled();
+  fireEvent.change(label, { target: { value: "Changed" } });
+  expect(share).toBeDisabled();
+  expect(screen.queryByText(/Opened revision 1/)).toBeNull();
+  expect(screen.getByText(/Unsaved changes/)).toBeVisible();
+  fireEvent.change(label, { target: { value: saved.label } });
+  expect(share).toBeEnabled();
+  fireEvent.click(screen.getByText("Add interruption"));
+  expect(share).toBeDisabled();
+  fireEvent.click(screen.getByLabelText("Remove interruption 1"));
+  expect(share).toBeEnabled();
+  api.mockRejectedValueOnce(
+    Object.assign(new Error("Review the changed shift."), {
+      conflict: "shift-revision",
+    }),
+  );
+  fireEvent.click(share);
+  expect(api).toHaveBeenCalledWith(
+    "costs/shifts/8/share",
+    { email, expected_revision: 1 },
+    10,
+  );
+  expect(await screen.findByText("Review the changed shift.")).toBeVisible();
+  expect(screen.getByText("Share record")).toBeDisabled();
 });

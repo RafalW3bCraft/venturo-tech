@@ -338,6 +338,7 @@ def list_shifts(u: Annotated[dict, Depends(session)]):
 
 
 class ShareRequest(Form):
+    expected_revision: int = Field(default=0, ge=0, strict=True)
     email: str = Field(max_length=254)
 
     @field_validator("email")
@@ -397,8 +398,20 @@ def get_shift(rid: int, u: Annotated[dict, Depends(session)]):
 def share_shift(rid: int, data: ShareRequest, u: Annotated[dict, Depends(session)]):
     throttle(("cost-share", u["id"]), 60)
     with database() as db:
-        if not owned(db, rid, u["id"]):
+        # Serialize the grant with saves so the reviewed revision is still
+        # current when access starts. Existing grants follow later revisions.
+        record = db.execute(
+            "select revision from vt_shift_costs where id=%s and uid=%s for update",
+            (rid, u["id"]),
+        ).fetchone()
+        if not record:
             raise HTTPException(404, "Shift record unavailable.")
+        if record["revision"] != data.expected_revision:
+            raise HTTPException(
+                409,
+                "Sharing stopped. Reopen the latest shift and review it before sharing.",
+                headers={"X-Venturo-Conflict": "shift-revision"},
+            )
         recipient = db.execute(
             "select id,email,enabled from vt_users where email=%s and trial_until is null",
             (data.email,),

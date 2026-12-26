@@ -2,7 +2,17 @@
 
 [7c1c4ef](https://github.com/RafalW3bCraft/venturo-tech/commit/7c1c4ef2019b5c9627c034dd1d2926dc9aae9b11) was live on Render at 03:32 UTC. The public readiness endpoint returned ready. The service supports supervised exercises with fictional records. Industrial use is still blocked.
 
+## Sharing the reviewed shift · 26 December
+
+A shift can be edited in the current tab or corrected elsewhere. The form now distinguishes unsaved edits from a saved revision and pauses new grants while the draft differs. Reverting the edits restores the saved state. A share request must send `expected_revision` with the recipient address. The API locks the owned record, compares revisions and returns HTTP 409 on a missing or stale revision before granting access. Existing recipients continue to see subsequent saved updates as disclosed in the privacy notice. Owners can revoke access even while editing.
+
+Two failing regression cases were reproduced before the change. After the fix, 169 Python and 58 frontend tests passed, including a disposable two-account test showing that a rejected share left the recipient list empty. All 56 mounted routes have mapped test references. Formatting, Ruff, the production build and a separate-schema restore passed. The public trial cannot share records. Live trial checks do not establish live member sharing or administrator access.
+
 ## Concurrent edits · 26 December follow-up
+
+Verified [963a441](https://github.com/RafalW3bCraft/venturo-tech/commit/963a441caff3dc88c9f371194138796987ad4776) on the live service using a temporary account in two tabs. The first saved ₹600 as revision 2. The stale tab retained its ₹700 calculation and Tamil language selection as a separate draft. Saving that draft and reloading showed both records. Ending the trial closed both views.
+
+Render reported 0.00711 CPU and 49.10 MiB memory at 05:08:19 UTC for the service. This is a single sample during the verification window. No per-save latency or throughput can be inferred from it.
 
 A second tab could replace a more recent shift correction. Changes to an existing record now require its last observed `expected_revision`. For new records send zero or omit it. An identical retry returns the saved record. A different edit based on an older revision receives HTTP 409 and the response header `X-Venturo-Conflict: shift-revision`. Older clients should preserve any local notes, refresh the page and reopen the record before editing.
 
