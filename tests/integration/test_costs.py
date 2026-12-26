@@ -499,3 +499,39 @@ def test_shift_history_beyond_default_window(clients):
         assert len(seen) <= len(ids)
         query.update(before=page[4]["saved_at"], before_id=page[4]["id"])
     assert seen == ids[::-1]
+
+
+def test_handover_checks_numbers_before_returning_translation(clients, monkeypatch):
+    import httpx
+
+    from backend.api import handover
+
+    owner, _ = clients
+    assert owner.post("/api/work/register", json=creds).is_success
+    monkeypatch.setenv("SARVAM_API_KEY", "test-placeholder")
+    path = "/api/work/handover/translate"
+    source = "Line 2 at 10:30. Check 1.5 kg."
+
+    def reply(url, **kwargs):
+        return httpx.Response(
+            200,
+            json={"translated_text": output},
+            request=httpx.Request("POST", url),
+        )
+
+    monkeypatch.setattr(handover.httpx, "post", reply)
+    for output, target, status in [
+        ("लाइन २ पर १०:३० बजे १.५ किलो जाँचें।", "hi-IN", 200),
+        ("வரி ௨ இல் ௧௦:௩௦ மணிக்கு ௧.௫ கிலோ சரிபார்க்கவும்.", "ta-IN", 200),
+        ("लाइन 2 पर 10:30 बजे 15 किलो जाँचें।", "hi-IN", 502),
+        ("लाइन 2 पर 10:30 बजे जाँचें।", "hi-IN", 502),
+        ("लाइन 2 पर 10:30 बजे -1.5 किलो जाँचें।", "hi-IN", 502),
+        ("लाइन 2 पर 10:30 बजे 1.5 किलो 2 बार जाँचें।", "hi-IN", 502),
+    ]:
+        response = owner.post(path, json={"text": source, "target": target})
+        assert response.status_code == status
+        if status == 200:
+            assert response.json()["text"] == output
+        else:
+            assert "numbers" in response.json()["detail"]
+            assert output not in response.text and source not in response.text

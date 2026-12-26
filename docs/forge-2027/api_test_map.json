@@ -178,6 +178,7 @@
     "tests/integration/test_costs.py::test_trial_expiry_and_disabled_mode"
   ],
   "POST /api/work/handover/translate": [
-    "tests/integration/test_costs.py::test_handover_opt_in"
+    "tests/integration/test_costs.py::test_handover_opt_in",
+    "tests/integration/test_costs.py::test_handover_checks_numbers_before_returning_translation"
   ]
 }

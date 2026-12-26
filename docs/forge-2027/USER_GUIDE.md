@@ -66,8 +66,7 @@ and estimates on that page. It excludes unsaved edits, past revisions and
 records shared with you. Keep downloads private and remove them from shared
 devices. Ending a trial or revoking access cannot erase a downloaded file.
 
-To pass a
-record to the next shift, open it, enter the reviewer's account email under
+To pass a record to the next shift, open it, enter the reviewer's account email under
 **Handover sharing** and choose **Share record**. The reviewer sees it under
 **Shared with you**, opens it read-only and can export the report, but cannot
 edit, reshare or read other accounts' records. Choose **Revoke** to remove
@@ -75,3 +74,15 @@ their access immediately.
 
 The cost is an estimated direct cost from your inputs; opportunity cost and
 savings are not calculated.
+
+## Check a handover
+
+Choose **Shift handover in Hindi or Tamil**, select the language and check the
+times and estimate against the saved shift. **Download handover** marks
+practice data and distinguishes a local summary from a translated note.
+
+If your regular account offers **Translate note with Sarvam AI**, use only
+text approved for external processing. The English note stays in the download
+when translation fails. A numeric difference can also block the translated
+text. Ask a fluent reviewer to check the original, including negations, units,
+names of parts and action order. Keep downloaded files private.

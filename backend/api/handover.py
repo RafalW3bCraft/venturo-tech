@@ -1,7 +1,9 @@
 """Opt-in translation of one operator-written English handover note."""
 
 import os
+import re
 import time
+import unicodedata
 from typing import Annotated, Literal
 
 import httpx
@@ -11,6 +13,15 @@ from pydantic import Field, field_validator
 from .workspace import Form, session, throttle
 
 router = APIRouter(prefix="/api/work")
+
+
+def numeric_tokens(text: str) -> list[str]:
+    """Compare written digits conservatively, including Hindi and Tamil numerals."""
+    normalized = "".join(
+        str(unicodedata.decimal(ch)) if ch.isdecimal() else ch
+        for ch in text.replace("−", "-")
+    )
+    return re.findall(r"[+-]?[0-9]+(?:[.,:/][0-9]+)*%?", normalized)
 
 
 class Note(Form):
@@ -63,6 +74,14 @@ def translate(note: Note, u: Annotated[dict, Depends(session)]):
         raise HTTPException(
             502, "Translation unavailable. Use the original note or retry later."
         ) from None
+    # Never replace an operator's figures with a model's changed quantities.
+    # This cannot check units, negation, or numbers written entirely in words.
+    if numeric_tokens(note.text) != numeric_tokens(result):
+        raise HTTPException(
+            502,
+            "The numbers in the translation differ from the original. "
+            "Use the English note and ask a fluent colleague to review it.",
+        )
     return {
         "text": result.strip(),
         "target": note.target,

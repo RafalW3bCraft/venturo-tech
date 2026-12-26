@@ -1,5 +1,30 @@
 # Pilot release · 26 December 2026 UTC
 
+## Handover checks and recovery · 26 December
+
+A simulated translation changed 1.5 kg to 15 kg. The authenticated translator now compares numeric tokens, in order, after normalizing decimal digits including Devanagari and Tamil forms. It withholds differing results and leaves the original note available. Legitimate formatting changes or reordering can trigger a rejection. Matching digits do not verify units, negation, quantities written as words or the meaning of an instruction. A fluent reviewer still needs to compare both versions. The trial uses fixed labels and never invokes this translation service.
+
+210 Python tests and 62 frontend tests passed. Two optional external-provider tests skipped. API statement coverage was 86% overall and 98% for handover. All 56 mounted routes had valid test references. TypeScript, Vite, formatting and Ruff passed. The optional HLS bundle size warning and the Starlette test client deprecation warning remain.
+
+### Recovery evidence
+
+The earlier rehearsal described a share without creating a recipient. It now checks the workspace table list, includes the outbox and admin state tables, and creates two synthetic accounts, a share, two revisions, a preset and an observation. A fresh schema restore and a separate native pg_dump to pg_restore run both verified login, the two rates, 50 eligible seconds, ₹583.33 at revision 2, read-only recipient access, revocation and a new grant. Both used disposable PostgreSQL 16.2. No production export or restore was performed. Render uses PostgreSQL 18.
+
+### Local measurements
+
+Use `python scripts/forge_drill.py` on a disposable local PostgreSQL instance with matching client tools in PATH. The script needs a dedicated TEST_DATABASE_URL with explicit user, 127.0.0.1, port, database and permission to create test databases. Use an isolated cluster with no forwarding. The script removes its two random test databases and temporary archive on normal exit.
+
+Each run used four authenticated in-process clients. Each client warmed up with six save/read pairs and then performed 20 measured pairs, checking the saved value and list ownership. Each save used a single confirmed interval. Times use nearest-rank percentiles.
+
+| Run | Successful pairs | Save p50 / p95 | List p50 / p95 | Wall time | Python process CPU |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1 | 80 | 42.04 / 72.48 ms | 27.36 / 53.98 ms | 1.567 s | 2.784 s |
+| 2 | 80 | 42.45 / 54.61 ms | 28.54 / 39.04 ms | 1.553 s | 2.694 s |
+
+CPU includes the client harness and excludes PostgreSQL. These measurements exclude browser and network delays, cold starts and external APIs. They do not establish production capacity or hosted latency. See the [evaluation procedure](PILOT_EVALUATION.md) for further evidence needed.
+
+## Earlier releases
+
 [7c1c4ef](https://github.com/RafalW3bCraft/venturo-tech/commit/7c1c4ef2019b5c9627c034dd1d2926dc9aae9b11) was live on Render at 03:32 UTC. The public readiness endpoint returned ready. The service supports supervised exercises with fictional records. Industrial use is still blocked.
 
 ## Finding and downloading older shifts · 26 December

@@ -38,49 +38,17 @@ Do not point `DATABASE_URL` or `TEST_DATABASE_URL` at production. Do not set
 provider keys or `VENTURO_PROVIDER_CHECK` unless a real provider check is
 explicitly authorized.
 
-## Render deployment hazard and database expiry
+## Render continuity · verified 26 December 2026
 
-- Checked-in `render.yaml` names branch `contextcon/venturo-tech` with
-  `autoDeployTrigger: commit` and a free PostgreSQL database `venturo-tech-db`.
-- The December 19 audit recorded the free database expiry as **16 January 2027
-  at 12:49 UTC**. This cycle could not re-verify the Render setting (no Render
-  credentials in the session). Treat the date as a hard deadline until the
-  account holder confirms otherwise.
-- Live `https://venturo.cv/readyz` returned `{"ready":true}` after a cold-start
-  delay on 2026-12-21. The live revision remains `2f9bc80`; this branch's
-  candidate `77beba3` is **not deployed**.
+Render follows `contextcon/venturo-tech`. Check [NEXT.md](../../NEXT.md) and the current live deployment before changing releases. The free PostgreSQL 18 instance expires **16 January 2027 at 12:49 UTC**. Complete continuity work by 9 January to leave one week for validation. The earlier date is an internal target.
 
-### Authorized backup, migration and rollback checklist
+1. The account owner can review the price for a paid compute plan on the **existing** database, keeping the engine version and connection unchanged. Confirm that status returns to Available, the expiry is removed and Recovery is available. Check the earliest recoverable timestamp. [Render recovery](https://render.com/docs/postgresql-backups) describes plan limits.
+2. For migration, first approve a private destination and a maintenance window. Keep credentials in the hosting secret store. Freeze writes and record a cutover time. Use an authorized, encrypted workstation, PostgreSQL 18 client tools and a private encrypted destination. Use a protected service file or password manager. Keep credentials and production backups out of chat, logs, shared drives and Git.
+3. Restore only into an empty, isolated, approved target. Disable outgoing provider checks, mail and background jobs during the drill. Compare schema, row counts, constraints, indexes, sequence positions, revisions and grants. Validate with two dedicated synthetic users. Check login, new saves, history, reads, revocation and isolation. Do not browse customer rows. Record only aggregate results and recovery times privately.
+4. Keep the old database intact. Switch the service connection only after verification and authorization. Check readiness, both competition links, practice calculations and member sign-in before reopening writes. If validation fails before reopening, restore the previous connection and redeploy. If writes have resumed, pause and reconcile changes before switching back to avoid data loss. Application rollback alone does not restore data.
+5. Record the owner, observed recovery window, latest verified backup, restore duration and the next rehearsal date. The JSON shift download excludes prior revisions, access controls and other account data.
 
-Owner: Render account holder. Required before 2027-01-16 12:49 UTC.
-
-1. In Render, open `venturo-tech-db`, trigger a backup or export
-   `pg_dump --format=custom --no-owner --no-privileges "$PRODUCTION_DATABASE_URL" > venturo-YYYYMMDD.dump`
-   from an authorized workstation. Store the file privately, record SHA-256.
-2. Provision a separate disposable PostgreSQL database (do not overwrite the
-   running database). Restore the dump into it, verify row counts for
-   `vt_users`, `vt_events`, `vt_presets`, `vt_shift_costs`,
-   `vt_shift_cost_revisions`, and sign in with a test account.
-3. Choose a paid plan or external PostgreSQL before expiry; set `DATABASE_URL`
-   on the Render service to the new database. Confirm `/readyz`, sign-in,
-   protected routes, playback, shift-record save/open and report export.
-4. Rollback target: prior Render deploy of `2f9bc80` and previous database
-   connection string. Keep the old database read-only until smoke checks pass.
-5. Record rehearsal date, operator, checksum, row counts and rollback result in
-   this file before relying on saved data.
-
-### Local rehearsal performed (2026-12-21, round 3)
-
-`python scripts/db_rehearsal.py` against the disposable PostgreSQL proved the
-procedure end to end: a source schema with a member, session, preset, saved
-observation and shift cost record (two revisions) was dumped, restored into a
-separate empty schema, and the restored data supported sign-in and returned
-identical values (revision 2, 50 eligible seconds, ₹583.33). The authorized
-Render backup/migration before 2027-01-16 12:49 UTC remains outstanding.
-`VENTURO_ADMIN_TOTP_SECRET` (base32) optionally requires a TOTP code for the
-administrator sign-in.
-
-No production database was read, written or overwritten in this cycle.
+The [local drill](RELEASE_REPORT.md) used synthetic data only. A production recovery drill is still required.
 
 ## Release and rollback
 

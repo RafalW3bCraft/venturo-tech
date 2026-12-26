@@ -121,8 +121,9 @@ export default function Handover({
           </label>
           <p>
             Only the note goes to Sarvam AI when you translate. Omit names,
-            credentials, links and confidential details. Review translations
-            with a fluent colleague.
+            credentials, links and confidential details. Check times, units and
+            instructions with a fluent colleague. If written numbers differ, the
+            download keeps only the English note alongside the local summary.
           </p>
           <button
             type="button"
@@ -157,13 +158,22 @@ export default function Handover({
         onClick={() =>
           download(
             [
+              me.trial ? "Practice data · Local summary" : "Local summary",
               ...lines,
               "",
-              note.trim(),
-              translation?.text || "",
-              translation
-                ? "Machine translation by Sarvam AI. Verify with the English original."
-                : "",
+              ...(me.sarvam && note.trim()
+                ? [
+                    "English original",
+                    note.trim(),
+                    "",
+                    ...(translation
+                      ? [
+                          "Machine translation by Sarvam AI. Verify with the English original.",
+                          translation.text,
+                        ]
+                      : ["No translated note included."]),
+                  ]
+                : []),
             ].join("\n"),
             "venturo-shift-" + language + ".txt",
           )
