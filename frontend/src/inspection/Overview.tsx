@@ -71,6 +71,11 @@ export default function Overview({ me }: { me: Member }) {
             </a>
           ))}
         </div>
+        <p>
+          <a href="/inspect#impact">
+            Calculate interruption cost and prepare a shift handover ↗
+          </a>
+        </p>
         <section className="overview-history">
           <h2>
             <ClipboardList size={22} />

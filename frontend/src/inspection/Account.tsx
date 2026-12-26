@@ -80,6 +80,10 @@ export default function Account() {
       setAudit([]);
       return;
     }
+    if (me.trial) {
+      location.replace("/");
+      return;
+    }
     const target = !isAdmin && destination(me.role);
     if (target) {
       location.replace(target);
@@ -130,7 +134,7 @@ export default function Account() {
     say("");
     try {
       await request(path, body, user?.id);
-      if (["login", "register", "logout", "password"].includes(path))
+      if (["login", "register", "trial", "logout", "password"].includes(path))
         announceSession();
       if (path === "logout") {
         location.replace("/account");
@@ -238,8 +242,8 @@ export default function Account() {
                 last shift left off.
               </h1>
               <p>
-                Get daily NVIDIA trial credits, save observations and request
-                extra time. No card or subscription.
+                Review line changes, calculate confirmed downtime and hand over
+                a shift in Hindi or Tamil.
               </p>
             </div>
             <form onSubmit={submit}>
@@ -266,15 +270,17 @@ export default function Account() {
                   autoComplete={creating ? "new-password" : "current-password"}
                 />
               </label>
-              <label>
-                Authenticator code
-                <input
-                  name="code"
-                  autoComplete="one-time-code"
-                  maxLength={16}
-                  placeholder="6-digit code or recovery code"
-                />
-              </label>
+              {!creating && (
+                <label>
+                  Authenticator code (if enabled)
+                  <input
+                    name="code"
+                    autoComplete="one-time-code"
+                    maxLength={16}
+                    placeholder="6-digit code or recovery code"
+                  />
+                </label>
+              )}
               <p>Use 15 to 128 characters. Sessions expire after 12 hours.</p>
               <button className="dg-primary" disabled={busy}>
                 {busy ? "Please wait…" : creating ? "Register" : "Sign in"}{" "}
@@ -292,9 +298,24 @@ export default function Account() {
                   {creating ? "Use an existing account" : "Create account"}
                 </button>
               )}
-              <p>
-                Sign in or create an account to use the inspection desk and
-                assistant.
+              {!creating && !isAdmin && (
+                <div className="trial-entry">
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => act("trial")}
+                  >
+                    Try a shift without signing up
+                  </button>
+                  <p>
+                    30 minutes · Practice data only. No camera, cloud calls or
+                    account sharing.
+                  </p>
+                </div>
+              )}
+              <p className="terms-links">
+                Review the <a href="/terms">pilot terms</a> and{" "}
+                <a href="/privacy">privacy notice</a> before continuing.
               </p>
             </form>
           </div>

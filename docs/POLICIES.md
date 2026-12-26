@@ -9,6 +9,10 @@ set expectations for every account holder. Where a policy cannot yet be
 enforced technically, it is stated as a control that is **outstanding** and
 tracked in `docs/forge-2027/requirements.json`.
 
+## Public pilot update · 26 December 2026
+
+See the public [terms](https://venturo.cv/terms) and [privacy notice](https://venturo.cv/privacy) for the current scope. Only a temporary practice user can operate the isolated shift calculator without a permanent registration. Practice records expire after 30 minutes and are cleared on the next trial start or earlier on explicit exit. Practice accounts cannot access other accounts, cameras, cloud APIs, sharing or administration. A regular account may explicitly send a short English note to Sarvam for Hindi or Tamil translation. The client adds numeric totals separately. The translation request contains no shift record or footage. Shared records expose the owner's email and current revision to selected recipients. Do not share private data.
+
 ## 1. Purpose and scope
 
 - Venturo Tech is a **supervised inspection and shift-handover pilot** for a
@@ -33,7 +37,7 @@ tracked in `docs/forge-2027/requirements.json`.
   no filenames, camera URLs or account identifiers. Optional image review
   requires a separate explicit permission and shows what will be shared.
 - Saved records (accounts, observations, presets, shift cost records) are
-  scoped to the owning account. Cross-account reads are rejected server-side.
+  scoped to the owning account. Only explicitly shared records can be read by a recipient.
 - Operator-supplied labels, bases and shift names are free text; treat them as
   potentially sensitive and do not enter confidential information.
 - **Outstanding controls:** documented retention periods, deletion of external
@@ -65,7 +69,7 @@ tracked in `docs/forge-2027/requirements.json`.
   disabling requires the current password and a valid code.
 - Rate-limit counters are shared in PostgreSQL so limits survive restarts and
   apply across server processes using the same database.
-- **Outstanding controls:** enforced MFA, recovery codes, account recovery
+- **Outstanding controls:** MFA rollout, account recovery
   and edge-level rate limiting remain open and block production use.
 
 ## 5. AI and provider policy
@@ -111,8 +115,8 @@ tracked in `docs/forge-2027/requirements.json`.
 - **Vulnerability disclosure:** report suspected issues privately to the
   repository owner (RafalW3bCraft). Do not open public issues with exploit
   details. Reports are triaged before any public disclosure.
-- **Outstanding controls:** independent security review, MFA, site isolation
-  and shared throttling are required before industrial deployment.
+- **Outstanding controls:** independent security review, MFA rollout, site isolation
+  and edge throttling are required before industrial deployment.
 
 ## 9. Data durability and availability
 

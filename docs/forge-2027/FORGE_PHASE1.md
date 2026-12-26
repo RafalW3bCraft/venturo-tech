@@ -1,77 +1,45 @@
-# FORGE 2027 Phase 1 idea · Track 06 Open Innovation
+# Venturo Tech | A shift handover a supervisor can verify
 
-## Problem statement and target customer
+**Great Lakes FORGE 2027 · Track 06 · Open Innovation · Idea submission**
+[Try a practice shift](https://venturo.cv/account) · [Source](https://github.com/RafalW3bCraft/venturo-tech/tree/forge-2027/industrial-intelligence) · [Rules](https://www.hackerearth.com/lp/challenges/forge-2027)
 
-Small Indian packaging and bottling lines have a supervisor but rarely a
-dedicated reliability analyst. When the line stops, the supervisor must
-reconstruct what interrupted it, when, what was actually observed, who
-reviewed it and what the confirmed interruption cost. Target customer: the
-owner/plant manager of a single small line who needs a low-cost, supervised
-pilot before any plant-wide deployment.
+## 1. Problem and customer
 
-## Proposed solution and AI application
+On a small packaging line, the person taking over a shift may receive a video clip, two overlapping downtime reports and a note in a language they read slowly. Adding the reports can double count a stoppage. A scheduled pause may be mistaken for lost production. A change in the picture could simply be lighting. A supervisor needs one record they can check before asking maintenance to investigate.
 
-Venturo Tech is a supervised inspection and shift-handover workspace. Local
-screening flags sustained movement changes and image-quality loss from an
-authorized recording, camera or HTTPS HLS feed; an operator verifies the
-evidence, records a human decision, and records confirmed interruption
-intervals with planned breaks excluded and an operator-supplied rate,
-currency and basis. A deterministic integer calculation produces the direct
-cost, with traceable revisions and an exportable shift report. Optional AI
-(text/image review and memory) is bounded, explicitly opted in, and never
-replaces human approval. A motion change is an observation; a stoppage needs
-human corroboration; an economic loss needs a documented basis.
+Our initial buyer is the owner or plant manager of a small Indian bottling or packaging site. Operators collect evidence and shift leads review it. We will test the hypothesis that reconstruction takes 10 minutes per handover. At three handovers a day and 26 working days, that would be 13 staff hours per site each month. This is an illustrative baseline to validate in interviews.
 
-## Technical feasibility (verified locally)
+## 2. Proposed solution
 
-- Existing React/TypeScript/Vite + FastAPI + PostgreSQL stack extended with a
-  cost domain module, API router, revisioned tables and desk panel.
-- Fresh local verification: 136 Python tests, 52 Vitest tests, 15 Playwright
-  browser tests, Ruff/Prettier clean, production build, and Kane signed-out
-  check passed on an isolated local instance.
-- No new third-party dependency added for the cost feature; no ML model added
-  without labeled plant evidence.
+Venturo screens a permitted recording or camera feed locally. The operator checks a timestamp, confirms interruptions and enters planned breaks. Venturo merges overlaps and removes planned time. Unconfirmed events stay separate. If the operator supplies a rate and basis, the handover shows an estimated direct cost. Without a rate it explicitly says the value is unknown.
 
-## Resource-efficiency estimate
+In the practice example, two reports cover seconds 10–40 and 30–70. Their union is 60 seconds. Removing a 10-second break leaves 50 seconds. At an illustrative ₹600 per minute the result is ₹500. A further 40 seconds awaits review and adds nothing to that figure.
 
-- Local screening downsamples to 96×54 at four samples per second in the
-  operator browser; no server video pipeline and no model calls by default.
-- Hosting blueprint uses a small single web service and PostgreSQL. Actual
-  hosting allocation, model call costs and cost per camera-hour are not yet
-  measured on real plant hours; see [COST_WORKBOOK.md](COST_WORKBOOK.md).
+## 3. Technology and use of Sarvam AI
 
-## Business case (hypotheses to validate)
+React and TypeScript screen a small region in the browser. FastAPI independently recomputes the result and PostgreSQL keeps revisions and read-only grants. A regular member can prepare a short free-form English handover note for a colleague. The proposed pilot uses Sarvam Translate to turn that note into Hindi or Tamil on explicit request, so the next operator can understand context specific to this incident. Fixed labels alone cannot convey an unexpected maintenance instruction.
 
-- Hypothesis: a supervisor can answer "what stopped the line and what did it
-  cost" in one screen with traceable evidence, reducing reconstruction time and
-  disputed downtime claims.
-- Revenue model options for later validation: per-site pilot subscription or
-  per-monitored-camera-hour plan; not priced or claimed as demand.
-- No testimonials, market demand, projected judging scores or savings are
-  fabricated. Pilot metrics to collect: reviewed events per shift, time to
-  confirm, disputed records resolved, false alarms per monitored hour and
-  operator review time.
+Only the selected note and language settings go to the translation provider. The original stays visible. Time, rate and cost come from the calculation and stay outside the translation request. The downloadable handover keeps the source note alongside any translation. A human checks the result. No generated output can actuate machinery.
 
-## Build plan
+The translation adapter and interface have automated tests with simulated provider responses. A live key, native-speaker review and a measured provider run are pending. The temporary exercise uses local labels only. The desk remains usable when cloud services are unavailable.
 
-1. **Done this cycle:** confirmed interruption/cost record, revision history,
-   browser/API/DB/report agreement, accessibility and regression evidence.
-2. **Next:** authorized Render database backup/migration before 2027-01-16;
-   container build and smoke; scoped handover view for second reviewer.
-3. **Pilot prerequisites:** licensed unseen plant footage with independent
-   labels, physical camera/HLS trial, verified email domain and speaker test,
-   bounded staging load, security review and organizer clarification on reuse
-   eligibility for earlier ContextCon work.
-4. **Phase 2 (if shortlisted, 5–14 Feb 2027):** 3–5 minute recording from the
-   real build showing an unseen input, a failure recovery and the second
-   reviewer reconciliation, plus technical documentation and measured resource
-   usage.
+## 4. Resource efficiency
 
-## Eligibility note
+At four 96 by 54 samples per second, the browser inspects 20,736 pixel positions per second, excluding decode and display. The proposed service budget is one shared 0.5 vCPU application instance with 512 MB RAM plus PostgreSQL for an initial small pilot. We will measure this under bounded test traffic. Our targets are under one second for a warm save and under four seconds for a typical note translation at the 95th percentile. A ten-second provider timeout protects the local workflow.
 
-Official FORGE rules were fetched 2026-12-21: Track 06 Open Innovation, Phase 1
-16 December 2026–29 January 2027, evaluation 1 February, Phase 2 5–14 February
-2027. Earlier repository history (ContextCon) predates this cycle and is
-clearly separated from the new commits (`77beba3` on base `afea7105`). Reuse
-timing/eligibility is unresolved and should be confirmed with organizers; no
-submission has been published.
+For planning, a 250-character note at [₹2 per 1,000 characters](https://docs.sarvam.ai/api/getting-started/pricing) costs ₹0.50 for one target language. At 78 notes a month that is ₹39 per site before taxes and retries. A second language doubles that component. These are estimates. The base case excludes optional cloud image, speech and memory calls.
+
+## 5. Business case and validation
+
+Test a ₹1,500 monthly price per site with one line. A planning allocation of ₹600 for shared hosting and storage, ₹300 for support and ₹39 for translation gives ₹939 monthly variable and allocated cost, or ₹12.04 per handover. That leaves ₹561 per site (37.4%) before acquisition, taxes and fixed engineering costs. At ₹200 per staff hour the customer would need to recover 7.5 hours monthly, about 5.8 minutes per handover, to cover this price from staff time alone. These assumptions are unvalidated. The hosted pilot is free.
+
+Start with direct outreach to small packaging operators and local equipment integrators. Compare against a spreadsheet plus messaging workflow. Interview five supervisors and seek two opt-in pilots. Measure elapsed handover time, disputed overlaps and note comprehension using the same cases with each method. The differentiator is a revisioned record linking human evidence, exact interval arithmetic and language support. No customer savings, interviews or deployments are claimed.
+
+## 6. Build plan and provenance
+
+1. Verify the published supervised workflow, exercise overlapping reports, reopen a saved revision and check failure recovery. Confirm database continuity before relying on stored data.
+2. Configure a dedicated Sarvam key and evaluate 20 anonymized handover notes per language with bilingual reviewers. Record character count, latency, provider cost, errors in critical details and the recovery path when translation fails.
+3. Test unseen authorized footage, a second reviewer, physical camera recovery and independently labeled intervals. Measure missed faults and false alarms per hour before making accuracy claims.
+4. If shortlisted for 5–14 February, demonstrate an unseen case, the bilingual handover and recovery in a three-to-five-minute recording. Submit source, technical documentation, measured resource use, a business brief and the route to market.
+
+Venturo extends earlier AMD simulation and ContextCon inspection work. The FORGE increment starts after [afea710](https://github.com/RafalW3bCraft/venturo-tech/commit/afea7105cf97b1f9c973da5e97389d8cd0df0f2b) and adds interruption costing, revisions, handover sharing, a time-limited practice workspace and multilingual handover. We disclose prior work and do not claim that the entire repository was started for FORGE.

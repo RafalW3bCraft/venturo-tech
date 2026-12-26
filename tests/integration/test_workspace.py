@@ -855,7 +855,9 @@ def test_optional_mfa_enforcement_and_retention(clients, monkeypatch):
             values(%s,'file','low light',1,'stale2','dashboard',now()-interval '40 days')""",
             (uid,),
         )
-    ws.retention_checked = 0.0
+    # The zero sentinel forces a sweep even on a host up for less than an hour.
+    monkeypatch.setattr(ws, "retention_checked", 0.0)
+    monkeypatch.setattr(ws, "time", __import__("types").SimpleNamespace(monotonic=lambda: 42.0))
     with ws.database() as db:
         kept = db.execute(
             "select count(*) as n from vt_events where uid=%s and detail='stale2'",

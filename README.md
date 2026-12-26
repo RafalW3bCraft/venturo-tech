@@ -4,6 +4,14 @@
 
 [Live site](https://venturo.cv) · [Inspect a video](https://venturo.cv/inspect) · [Recent observations](https://venturo.cv/dashboard)
 
+## FORGE 2027 · Track 06
+
+[Try a shift without signing up](https://venturo.cv/account) · [Read the idea](docs/forge-2027/FORGE_PHASE1.md) · [Pilot terms](https://venturo.cv/terms) · [Privacy notice](https://venturo.cv/privacy)
+
+Choose **Try a shift without signing up** and **Load an example shift**. Check why 60 confirmed seconds become 50 after a planned break. Change the rate, save a revision and download the handover in Hindi or Tamil. The 30-minute practice workspace is for fictional records only. End the trial to clear them.
+
+Regular accounts can also use the inspection desk and share a saved record. When the server has a dedicated `SARVAM_API_KEY`, a member can translate a short English note with Sarvam AI. The summary labels work locally. Live translation and plant accuracy are pending validation. The [FORGE record](docs/forge-2027/README.md) distinguishes current work from earlier ContextCon evidence.
+
 ## Our mission
 
 Help the next shift answer three questions. What changed on the line? What did the camera actually show? Who checked it?

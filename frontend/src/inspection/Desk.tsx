@@ -260,6 +260,10 @@ export default function Desk({ member }: { member: Member }) {
       .catch(() => {});
   useEffect(() => {
     document.title = "Inspection desk · Venturo Tech";
+    if (location.hash === "#impact")
+      requestAnimationFrame(() =>
+        document.getElementById("impact")?.scrollIntoView(),
+      );
     if (location.hash === "#assistant")
       requestAnimationFrame(() =>
         document

@@ -41,6 +41,12 @@ const base: CostInput = {
 };
 
 describe("confirmed interruption cost", () => {
+  it("matches server rounding at the rate limit and keeps seconds past one hour", () => {
+    expect(costMinor(172799, 999999999999)).toBe(2879983333330453);
+    expect(formatDuration(3659)).toBe("1h 59s");
+    expect(formatDuration(3661)).toBe("1h 1m 1s");
+    expect(formatDuration(3600)).toBe("1h");
+  });
   it("unions overlapping confirmed intervals and excludes a planned break", () => {
     const result = computeCost(base);
     expect(result.errors).toEqual([]);

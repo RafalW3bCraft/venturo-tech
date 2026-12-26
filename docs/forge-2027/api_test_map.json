@@ -161,5 +161,18 @@
   ],
   "GET /api/work/outbox": [
     "tests/integration/test_workspace.py::test_local_mail_capture_verification_and_alert"
+  ],
+  "GET /privacy": [
+    "tests/integration/test_costs.py::test_trial_scope_cleanup_and_public_policies"
+  ],
+  "GET /terms": [
+    "tests/integration/test_costs.py::test_trial_scope_cleanup_and_public_policies"
+  ],
+  "POST /api/work/trial": [
+    "tests/integration/test_costs.py::test_trial_scope_cleanup_and_public_policies",
+    "tests/integration/test_costs.py::test_trial_expiry_and_disabled_mode"
+  ],
+  "POST /api/work/handover/translate": [
+    "tests/integration/test_costs.py::test_handover_opt_in"
   ]
 }

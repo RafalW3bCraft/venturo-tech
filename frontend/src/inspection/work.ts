@@ -9,6 +9,8 @@ export type Member = {
   voice: boolean;
   dictation?: boolean;
   mfa?: boolean;
+  trial?: boolean;
+  sarvam?: boolean;
 };
 export async function request<T = unknown>(
   path: string,

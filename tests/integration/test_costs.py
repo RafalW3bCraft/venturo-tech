@@ -12,7 +12,10 @@ from backend.api.hosted import app
 
 origin = "https://testserver"
 creds = {"email": "costs@example.invalid", "password": "test only and long enough"}
-other = {"email": "other-costs@example.invalid", "password": "test only and long enough"}
+other = {
+    "email": "other-costs@example.invalid",
+    "password": "test only and long enough",
+}
 
 
 @pytest.fixture
@@ -93,9 +96,7 @@ def test_calculate_and_validation(clients):
     assert unknown["estimated_cost_minor"] is None
     zero = a.post("/api/work/costs/calculate", json=shift(rate_minor=0)).json()
     assert zero["estimated_cost_minor"] == 0
-    assert (
-        a.post("/api/work/costs/calculate", json=shift(basis="")).status_code == 422
-    )
+    assert a.post("/api/work/costs/calculate", json=shift(basis="")).status_code == 422
     assert (
         a.post(
             "/api/work/costs/calculate",
@@ -135,9 +136,12 @@ def test_save_idempotency_revisions_and_isolation(clients):
     listed = a.get("/api/work/costs/shifts").json()
     assert len(listed) == 1
     assert listed[0]["revision"] == 2
-    assert a.get("/api/work/costs/shifts/" + str(saved["id"])).json()[
-        "estimated_cost_minor"
-    ] == 58333
+    assert (
+        a.get("/api/work/costs/shifts/" + str(saved["id"])).json()[
+            "estimated_cost_minor"
+        ]
+        == 58333
+    )
     assert b.get("/api/work/costs/shifts").json() == []
     assert b.get("/api/work/costs/shifts/" + str(saved["id"])).status_code == 404
     assert b.post("/api/work/costs/shifts", json=shift()).status_code == 200
@@ -242,7 +246,11 @@ def test_handover_share_is_scoped_read_only_and_revocable(clients):
     assert a.get("/api/work/costs/shifts/" + str(rid)).json()["revision"] == 1
     # Revoke removes access for b and leaves the owner's record intact.
     revoked = a.post(
-        "/api/work/costs/shifts/" + str(rid) + "/shares/" + str(recipient_id) + "/remove",
+        "/api/work/costs/shifts/"
+        + str(rid)
+        + "/shares/"
+        + str(recipient_id)
+        + "/remove",
         json={},
     )
     assert revoked.status_code == 200
@@ -258,9 +266,124 @@ def test_label_only_edit_creates_a_revision(clients):
     data = shift(label="Line 2 Shift A")
     first = a.post("/api/work/costs/shifts", json=data).json()
     assert first["revision"] == 1 and first["label"] == "Line 2 Shift A"
-    renamed = a.post("/api/work/costs/shifts", json={**data, "label": "Line 2 Shift B"}).json()
+    renamed = a.post(
+        "/api/work/costs/shifts", json={**data, "label": "Line 2 Shift B"}
+    ).json()
     assert renamed["revision"] == 2
     assert renamed["label"] == "Line 2 Shift B"
     assert renamed["eligible_seconds"] == first["eligible_seconds"]
-    repeat = a.post("/api/work/costs/shifts", json={**data, "label": "Line 2 Shift B"}).json()
+    repeat = a.post(
+        "/api/work/costs/shifts", json={**data, "label": "Line 2 Shift B"}
+    ).json()
     assert repeat["revision"] == 2
+
+
+def test_trial_scope_cleanup_and_public_policies(clients):
+    a, b = clients
+    for path in ["/terms", "/privacy"]:
+        assert a.get(path).status_code == 200
+    trial = a.post("/api/work/trial", json={})
+    assert trial.is_success and trial.json()["trial"]
+    uid = trial.json()["id"]
+    assert a.get("/").status_code == 200
+    assert a.post("/api/work/trial", json={}).status_code == 403
+    assert a.get("/api/work/users").status_code == 403
+    assert a.get("/api/work/events").status_code == 403
+    assert (
+        a.post(
+            "/api/work/handover/translate", json={"text": "Test", "target": "ta-IN"}
+        ).status_code
+        == 403
+    )
+    assert a.get("/api/work/costs/shifts/shared").status_code == 403
+    assert b.post("/api/work/register", json=creds).is_success
+    assert b.post("/api/work/trial", json={}).status_code == 409
+    saved = a.post("/api/work/costs/shifts", json=shift()).json()
+    assert saved["estimated_cost_minor"] == 50000
+    assert len(a.get("/api/work/costs/shifts").json()) == 1
+    assert b.get("/api/work/costs/shifts").json() == []
+    assert (
+        a.post(
+            "/api/work/costs/shifts/1/share", json={"email": creds["email"]}
+        ).status_code
+        == 403
+    )
+    assert a.post("/api/work/logout", json={}).is_success
+    assert a.get("/api/work/session").json() is None
+    with ws.database() as db:
+        assert not db.execute("select id from vt_users where id=%s", (uid,)).fetchone()
+        assert not db.execute(
+            "select id from vt_shift_costs where uid=%s", (uid,)
+        ).fetchone()
+        assert db.execute(
+            "select id from vt_users where email=%s", (creds["email"],)
+        ).fetchone()
+
+
+def test_trial_expiry_and_disabled_mode(clients, monkeypatch):
+    a, b = clients
+    monkeypatch.setenv("VENTURO_REQUIRE_MFA", "1")
+    assert a.post("/api/work/trial", json={}).status_code == 403
+    monkeypatch.delenv("VENTURO_REQUIRE_MFA")
+    uid = a.post("/api/work/trial", json={}).json()["id"]
+    with ws.database() as db:
+        db.execute(
+            "update vt_users set trial_until=now()-interval '1 minute' where id=%s",
+            (uid,),
+        )
+    assert a.get("/api/work/costs/shifts").status_code == 401
+    assert b.post("/api/work/trial", json={}).is_success
+    with ws.database() as db:
+        assert not db.execute("select id from vt_users where id=%s", (uid,)).fetchone()
+
+
+def test_handover_opt_in(clients, monkeypatch):
+    import httpx
+
+    from backend.api import handover
+
+    a, _ = clients
+    path = "/api/work/handover/translate"
+    data = {"text": "Check the guide rail.", "target": "hi-IN"}
+    monkeypatch.delenv("SARVAM_API_KEY", raising=False)
+    assert a.post(path, json=data).status_code == 401
+    assert a.post("/api/work/register", json=creds).is_success
+    assert a.post(path, json=data).status_code == 503
+    monkeypatch.setenv("SARVAM_API_KEY", "test-placeholder")
+    assert a.get("/api/work/session").json()["sarvam"]
+    for invalid in [
+        {"text": "   "},
+        {"text": "check@example.invalid"},
+        {"target": "xx"},
+        {"text": "a" * 501},
+        {"email": "secret"},
+    ]:
+        assert a.post(path, json={**data, **invalid}).status_code == 422
+
+    def translate(url, headers, json, timeout, follow_redirects):
+        assert url == "https://api.sarvam.ai/translate" and not follow_redirects
+        assert headers == {"api-subscription-key": "test-placeholder"}
+        assert json == {
+            "input": data["text"],
+            "model": "sarvam-translate:v1",
+            "source_language_code": "en-IN",
+            "target_language_code": data["target"],
+        }
+        return httpx.Response(
+            200,
+            json={"translated_text": "गाइड रेल की जाँच करें।"},
+            request=httpx.Request("POST", url),
+        )
+
+    monkeypatch.setattr(handover.httpx, "post", translate)
+    answer = a.post(path, json=data).json()
+    assert answer["text"] == "गाइड रेल की जाँच करें।" and answer["characters"] == len(
+        data["text"]
+    )
+
+    def timeout(*args, **kwargs):
+        raise httpx.ReadTimeout("secret-provider-detail")
+
+    monkeypatch.setattr(handover.httpx, "post", timeout)
+    failed = a.post(path, json={**data, "target": "ta-IN"})
+    assert failed.status_code == 502 and "secret-provider-detail" not in failed.text

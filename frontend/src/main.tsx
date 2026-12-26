@@ -9,6 +9,8 @@ import "./inspection/product.css";
 import { identity, type Member } from "./inspection/work";
 
 const path = location.pathname.replace(/\/+$/, "") || "/";
+const Trial = React.lazy(() => import("./inspection/Trial"));
+const Policy = React.lazy(() => import("./inspection/Policy"));
 const Account = React.lazy(() => import("./inspection/Account"));
 const Desk = React.lazy(() => import("./inspection/Desk"));
 const Overview = React.lazy(() => import("./inspection/Overview"));
@@ -41,6 +43,7 @@ function ProtectedPage() {
       </p>
     );
   if (!member) return <p role="status">Checking your session…</p>;
+  if (member.trial) return <Trial me={member} />;
   if (path === "/admin") return <Account />;
   return path === "/inspect" ? (
     <Desk member={member} />
@@ -52,7 +55,13 @@ function ProtectedPage() {
 createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <React.Suspense fallback={<p role="status">Opening Venturo Tech…</p>}>
-      {path === "/account" ? <Account /> : <ProtectedPage />}
+      {path === "/terms" || path === "/privacy" ? (
+        <Policy privacy={path === "/privacy"} />
+      ) : path === "/account" ? (
+        <Account />
+      ) : (
+        <ProtectedPage />
+      )}
     </React.Suspense>
   </React.StrictMode>,
 );

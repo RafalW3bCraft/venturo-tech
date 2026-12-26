@@ -81,7 +81,8 @@ export function costMinor(
   rateMinor: number | null,
 ): number | null {
   if (rateMinor === null) return null;
-  return Math.floor((2 * eligibleSeconds * rateMinor + 60) / 120);
+  // Keep the remainder exact even for a 48-hour shift at the maximum rate.
+  return Number((BigInt(eligibleSeconds) * BigInt(rateMinor) + 30n) / 60n);
 }
 export function computeCost(input: CostInput): CostResult {
   const errors: string[] = [];
@@ -201,7 +202,9 @@ export function formatDuration(seconds: number) {
   if (minutes < 60) return rest ? minutes + "m " + rest + "s" : minutes + "m";
   const hours = Math.floor(minutes / 60),
     mins = minutes % 60;
-  return mins ? hours + "h " + mins + "m" : hours + "h";
+  return [hours + "h", mins && mins + "m", rest && rest + "s"]
+    .filter(Boolean)
+    .join(" ");
 }
 export function toLocalInput(iso: string) {
   const date = new Date(iso);

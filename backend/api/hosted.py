@@ -10,7 +10,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import costs, credits, support, workspace
+from . import costs, credits, handover, support, workspace
 from .inspection import router
 
 
@@ -39,6 +39,7 @@ for protected in (
     support.router,
     credits.router,
     costs.router,
+    handover.router,
 ):
     app.include_router(protected, dependencies=[Depends(workspace.session)])
 
@@ -130,6 +131,8 @@ def current_member(request: Request):
         raise
 
 
+@app.get("/privacy", include_in_schema=False)
+@app.get("/terms", include_in_schema=False)
 @app.get("/account", include_in_schema=False)
 def account():
     return FileResponse(DIST / "index.html", headers={"Cache-Control": "no-store"})

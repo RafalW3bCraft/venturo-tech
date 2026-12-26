@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-26 · FORGE supervised pilot
+
+- Added public terms and privacy notices, a scoped 30-minute practice account and downloadable Hindi and Tamil shift summaries.
+- Integrated opt-in Sarvam translation for regular members when configured.
+- Fixed second precision and extreme-rate rounding in the shift estimate.
+
+
 All notable changes to Venturo Tech are documented here. The
 format follows [Keep a Changelog](https://keepachangelog.com/) and the
 project adheres to [Semantic Versioning](https://semver.org/).

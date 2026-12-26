@@ -1,3 +1,4 @@
+import Handover from "./Handover";
 import { useEffect, useMemo, useState } from "react";
 import {
   computeCost,
@@ -187,6 +188,7 @@ export default function CostPanel({
   }, [me.id, refresh]);
   useEffect(() => {
     let live = true;
+    if (me.trial) return;
     setSharedError("");
     request<SavedRecord[]>("costs/shifts/shared", undefined, me.id)
       .then((data) => {
@@ -200,7 +202,7 @@ export default function CostPanel({
     };
   }, [me.id, refreshShared]);
   useEffect(() => {
-    if (currentId === null || readOnly) {
+    if (me.trial || currentId === null || readOnly) {
       setShares([]);
       return;
     }
@@ -282,6 +284,39 @@ export default function CostPanel({
     } finally {
       setShareBusy(false);
     }
+  }
+  function example() {
+    const day = new Date();
+    day.setHours(10, 0, 0, 0);
+    const at = (seconds: number) =>
+      toLocalInput(new Date(day.getTime() + seconds * 1000).toISOString());
+    setLabel("Practice · Packaging line");
+    setShiftStart(at(0));
+    setShiftEnd(at(120));
+    setRows(
+      [
+        [10, 40],
+        [30, 70],
+        [70, 110],
+      ].map(([start, end], i) => ({
+        id: newKey(),
+        start: at(start),
+        end: at(end),
+        status: i === 2 ? "suspected" : "confirmed",
+        label: [
+          "Feed interruption",
+          "Overlapping observation",
+          "Awaiting review",
+        ][i],
+      })),
+    );
+    setBreaks([{ id: newKey(), start: at(50), end: at(60) }]);
+    setRateText("600");
+    setCurrency("INR");
+    setBasis("Illustrative rate for practice only");
+    setMessage(
+      "Example loaded. Two overlapping reports cover 60 seconds. A 10-second planned break leaves 50 seconds of unplanned time.",
+    );
   }
   function addRow() {
     setRows((old) => [
@@ -432,13 +467,24 @@ export default function CostPanel({
         are excluded, suspected time stays separate, and direct cost uses your
         rate, currency and basis. Nothing is inferred from motion alone.
       </p>
+      {me.trial &&
+        !currentId &&
+        !rows.length &&
+        !breaks.length &&
+        !label &&
+        !rateText &&
+        !basis && (
+          <button type="button" onClick={example} disabled={busy}>
+            Load an example shift
+          </button>
+        )}
       {readOnly && (
         <p role="status" className="dg-cost-readonly">
           Shared by {sharedBy || "another account"} · read-only. Only the owner
           can edit or revoke sharing.
         </p>
       )}
-      <fieldset className="dg-cost-form" disabled={readOnly}>
+      <fieldset className="dg-cost-form" disabled={readOnly || busy}>
         <div className="dg-cost-grid">
           <label>
             Shift name
@@ -687,9 +733,25 @@ export default function CostPanel({
           <dd>{costText}</dd>
         </div>
       </dl>
+      {!errors.length && (
+        <Handover
+          key={shiftKey}
+          me={me}
+          result={result}
+          cost={costText}
+          windowText={
+            shiftStart.replace("T", " ") +
+            " – " +
+            shiftEnd.replace("T", " ") +
+            " (" +
+            Intl.DateTimeFormat().resolvedOptions().timeZone +
+            ")"
+          }
+        />
+      )}
       {errors.length > 0 && (
         <ul role="alert" className="dg-cost-errors">
-          {errors.map((item) => (
+          {Array.from(new Set(errors)).map((item) => (
             <li key={item}>{item}</li>
           ))}
         </ul>
@@ -740,90 +802,102 @@ export default function CostPanel({
           ))}
         </ul>
       )}
-      <div className="dg-strip">
-        <strong>Shared with you</strong>
-        <span>Read-only records another account shared for handover.</span>
-      </div>
-      {sharedError ? (
-        <p role="alert">
-          {sharedError}{" "}
-          <button type="button" onClick={() => setRefreshShared((n) => n + 1)}>
-            Retry
-          </button>
-        </p>
-      ) : sharedRecords.length === 0 ? (
-        <p>No shift records shared with you.</p>
-      ) : (
-        <ul className="dg-cost-records">
-          {sharedRecords.slice(0, 5).map((record) => (
-            <li key={record.id}>
-              <span>
-                {record.label || "Unnamed shift"} · shared by{" "}
-                {record.shared_by || "owner"} · revision {record.revision} ·{" "}
-                {formatDuration(record.eligible_seconds)} ·{" "}
-                {record.estimated_cost_minor === null
-                  ? "cost unknown"
-                  : formatMinor(record.estimated_cost_minor, record.currency)}
-              </span>
-              <button type="button" onClick={() => open(record)}>
-                Open shared record
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      <div className="dg-strip">
-        <strong>Handover sharing</strong>
-        <span>Recipients can view and export, never edit or reshare.</span>
-      </div>
-      {readOnly ? (
-        <p>This is a read-only shared record. The owner controls sharing.</p>
-      ) : currentId === null ? (
-        <p>Save or open one of your shift records to share it.</p>
-      ) : (
+      {!me.trial && (
         <>
-          <div className="dg-cost-grid">
-            <label>
-              Share with account email
-              <input
-                type="email"
-                value={shareEmail}
-                onChange={(e) => setShareEmail(e.target.value)}
-                placeholder="reviewer@example.invalid"
-              />
-            </label>
-            <button
-              type="button"
-              onClick={shareRecord}
-              disabled={shareBusy || !shareEmail.trim()}
-            >
-              {shareBusy ? "Sharing…" : "Share record"}
-            </button>
+          <div className="dg-strip">
+            <strong>Shared with you</strong>
+            <span>Read-only records another account shared for handover.</span>
           </div>
-          {shares.length === 0 ? (
-            <p>Not shared with another account yet.</p>
+          {sharedError ? (
+            <p role="alert">
+              {sharedError}{" "}
+              <button
+                type="button"
+                onClick={() => setRefreshShared((n) => n + 1)}
+              >
+                Retry
+              </button>
+            </p>
+          ) : sharedRecords.length === 0 ? (
+            <p>No shift records shared with you.</p>
           ) : (
             <ul className="dg-cost-records">
-              {shares.map((share) => (
-                <li key={share.recipient_uid}>
-                  <span>{share.email}</span>
-                  <button
-                    type="button"
-                    aria-label={"Revoke share for " + share.email}
-                    disabled={shareBusy}
-                    onClick={() =>
-                      revokeShare(share.recipient_uid, share.email)
-                    }
-                  >
-                    Revoke
+              {sharedRecords.slice(0, 5).map((record) => (
+                <li key={record.id}>
+                  <span>
+                    {record.label || "Unnamed shift"} · shared by{" "}
+                    {record.shared_by || "owner"} · revision {record.revision} ·{" "}
+                    {formatDuration(record.eligible_seconds)} ·{" "}
+                    {record.estimated_cost_minor === null
+                      ? "cost unknown"
+                      : formatMinor(
+                          record.estimated_cost_minor,
+                          record.currency,
+                        )}
+                  </span>
+                  <button type="button" onClick={() => open(record)}>
+                    Open shared record
                   </button>
                 </li>
               ))}
             </ul>
           )}
-          {shareMessage && <p role="status">{shareMessage}</p>}
-          {shareError && <p role="alert">{shareError}</p>}
-          {sharesError && <p role="alert">{sharesError}</p>}
+          <div className="dg-strip">
+            <strong>Handover sharing</strong>
+            <span>Recipients can view and export, never edit or reshare.</span>
+          </div>
+          {readOnly ? (
+            <p>
+              This is a read-only shared record. The owner controls sharing.
+            </p>
+          ) : currentId === null ? (
+            <p>Save or open one of your shift records to share it.</p>
+          ) : (
+            <>
+              <div className="dg-cost-grid">
+                <label>
+                  Share with account email
+                  <input
+                    type="email"
+                    value={shareEmail}
+                    onChange={(e) => setShareEmail(e.target.value)}
+                    placeholder="reviewer@example.invalid"
+                  />
+                </label>
+                <button
+                  type="button"
+                  onClick={shareRecord}
+                  disabled={shareBusy || !shareEmail.trim()}
+                >
+                  {shareBusy ? "Sharing…" : "Share record"}
+                </button>
+              </div>
+              {shares.length === 0 ? (
+                <p>Not shared with another account yet.</p>
+              ) : (
+                <ul className="dg-cost-records">
+                  {shares.map((share) => (
+                    <li key={share.recipient_uid}>
+                      <span>{share.email}</span>
+                      <button
+                        type="button"
+                        aria-label={"Revoke share for " + share.email}
+                        disabled={shareBusy}
+                        onClick={() =>
+                          revokeShare(share.recipient_uid, share.email)
+                        }
+                      >
+                        Revoke
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {shareMessage && <p role="status">{shareMessage}</p>}
+              {shareError && <p role="alert">{shareError}</p>}
+              {sharesError && <p role="alert">{sharesError}</p>}
+            </>
+          )}
         </>
       )}
     </section>

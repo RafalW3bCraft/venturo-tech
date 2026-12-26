@@ -73,9 +73,7 @@ def cost_minor(eligible_seconds: int, rate_minor: int | None) -> int | None:
     return (2 * eligible_seconds * rate_minor + 60) // 120
 
 
-def clip(
-    spans: list[tuple[int, int]], start: int, end: int
-) -> list[tuple[int, int]]:
+def clip(spans: list[tuple[int, int]], start: int, end: int) -> list[tuple[int, int]]:
     clipped = [(max(start, s), min(end, e)) for s, e in spans]
     return merge([(s, e) for s, e in clipped if e > s])
 
@@ -257,6 +255,13 @@ def calculate(data: SavedShift, u: Annotated[dict, Depends(session)]):
 
 @router.post("/shifts")
 def save_shift(data: SavedShift, u: Annotated[dict, Depends(session)]):
+    if u.get("trial_until"):
+        throttle(("trial-save", u["id"]), 12, 1800)
+        if len(data.intervals) > 12 or len(data.breaks) > 6:
+            raise HTTPException(
+                422,
+                "Temporary workspaces allow 12 interruptions and 6 breaks per record.",
+            )
     throttle(("cost-save", u["id"]), 60)
     payload = normalize(data)
     # The label is part of the fingerprint so renaming a saved record is a
@@ -385,7 +390,8 @@ def share_shift(rid: int, data: ShareRequest, u: Annotated[dict, Depends(session
         if not owned(db, rid, u["id"]):
             raise HTTPException(404, "Shift record unavailable.")
         recipient = db.execute(
-            "select id,email,enabled from vt_users where email=%s", (data.email,)
+            "select id,email,enabled from vt_users where email=%s and trial_until is null",
+            (data.email,),
         ).fetchone()
         if not recipient:
             raise HTTPException(404, "Sharing is unavailable for that address.")
@@ -415,9 +421,7 @@ def list_shares(rid: int, u: Annotated[dict, Depends(session)]):
 
 
 @router.post("/shifts/{rid}/shares/{recipient}/remove")
-def revoke_share(
-    rid: int, recipient: int, u: Annotated[dict, Depends(session)]
-):
+def revoke_share(rid: int, recipient: int, u: Annotated[dict, Depends(session)]):
     throttle(("cost-share", u["id"]), 60)
     with database() as db:
         if not owned(db, rid, u["id"]):

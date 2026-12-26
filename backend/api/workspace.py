@@ -36,6 +36,8 @@ CREATE TABLE IF NOT EXISTS vt_users (
  enabled boolean not null default true, verified boolean not null default false,
  alerts boolean not null default false, challenge text, deadline timestamptz,
  last_alert timestamptz, created timestamptz default now());
+ALTER TABLE vt_users ADD COLUMN IF NOT EXISTS trial_until timestamptz;
+CREATE INDEX IF NOT EXISTS vt_trial_end ON vt_users(trial_until) WHERE trial_until IS NOT NULL;
 ALTER TABLE vt_users ADD COLUMN IF NOT EXISTS totp_secret text;
 ALTER TABLE vt_users ADD COLUMN IF NOT EXISTS mfa_enabled boolean not null default false;
 ALTER TABLE vt_users ADD COLUMN IF NOT EXISTS totp_used bigint;
@@ -106,7 +108,7 @@ CREATE TABLE IF NOT EXISTS vt_admin_state (
 
 @contextmanager
 def database():
-    global initialized
+    global initialized, retention_checked
     if not os.getenv("DATABASE_URL"):
         raise HTTPException(503, "Account storage is offline. Try again shortly.")
     try:
@@ -120,13 +122,16 @@ def database():
                         apply_retention(db)
                         db.commit()
                         initialized = True
-                        globals()["retention_checked"] = time.monotonic()
-            elif time.monotonic() - retention_checked > 3600:
+                        retention_checked = time.monotonic()
+            elif not retention_checked or time.monotonic() - retention_checked >= 3600:
                 with lock:
-                    if time.monotonic() - retention_checked > 3600:
+                    if (
+                        not retention_checked
+                        or time.monotonic() - retention_checked >= 3600
+                    ):
                         apply_retention(db)
                         db.commit()
-                        globals()["retention_checked"] = time.monotonic()
+                        retention_checked = time.monotonic()
             yield db
     except psycopg.Error:
         raise HTTPException(
@@ -299,6 +304,9 @@ def totp_match(secret: str, code: str, window: int = 1) -> int | None:
 def profile(u):
     return {
         **{k: u[k] for k in ("id", "email", "role", "verified", "alerts")},
+        "trial": bool(u.get("trial_until")),
+        "sarvam": bool(os.getenv("SARVAM_API_KEY", "").strip())
+        and not u.get("trial_until"),
         "mfa": bool(u.get("mfa_enabled")),
         "mail": mail_ready(),
         "voice": bool(os.getenv("ASSEMBLYAI_API_KEY")),
@@ -311,19 +319,37 @@ def profile(u):
     }
 
 
+TRIAL_ACCESS = {
+    ("GET", "/"),
+    ("GET", "/dashboard"),
+    ("GET", "/inspect"),
+    ("GET", "/api/work/session"),
+    ("POST", "/api/work/logout"),
+    ("GET", "/api/work/costs/shifts"),
+    ("POST", "/api/work/costs/shifts"),
+}
+
+
 def session(request: Request):
     token = digest(request.cookies.get(COOKIE, ""))
     if COOKIE in request.cookies:
         with database() as db:
             u = db.execute(
-                """SELECT u.id,u.email,u.role,u.verified,u.alerts,u.mfa_enabled,u.totp_used,s.admin_stamp FROM vt_users u
-            JOIN vt_sessions s ON s.uid=u.id WHERE token=%s AND expires>now() AND enabled""",
+                """SELECT u.id,u.email,u.role,u.verified,u.alerts,u.mfa_enabled,u.totp_used,u.trial_until,s.admin_stamp FROM vt_users u
+            JOIN vt_sessions s ON s.uid=u.id WHERE token=%s AND expires>now() AND enabled AND (u.trial_until IS NULL OR u.trial_until>now())""",
                 (token,),
             ).fetchone()
             if u and (
                 u["role"] != "admin"
                 or (u["email"] == owner() and u["admin_stamp"] == stamp())
             ):
+                if (
+                    u["trial_until"]
+                    and (request.method, request.url.path) not in TRIAL_ACCESS
+                ):
+                    raise HTTPException(
+                        403, "This temporary account is for shift calculations only."
+                    )
                 subject = request.headers.get("x-venturo-user")
                 if subject is not None and subject != str(u["id"]):
                     raise HTTPException(409, "Account changed. Reopen the desk.")
@@ -363,6 +389,35 @@ def operator(u: Annotated[dict, Depends(session)]):
     return u
 
 
+@auth_router.post("/trial")
+def start_trial(request: Request, response: Response):
+    """A new isolated viewer for a single 30-minute cost exercise. No passwords or cloud access."""
+    if (
+        os.getenv("VENTURO_REQUIRE_MFA") == "1"
+        or os.getenv("VENTURO_DISABLE_TRIAL") == "1"
+    ):
+        raise HTTPException(
+            403, "Temporary workspaces are disabled. Sign in to continue."
+        )
+    if COOKIE in request.cookies:
+        try:
+            session(request)
+        except HTTPException as exc:
+            if exc.status_code != 401:
+                raise
+        else:
+            raise HTTPException(409, "Sign out of your current workspace first.")
+    throttle("shift-trials", 40, 3600)
+    with database() as db:
+        db.execute("delete from vt_users where trial_until<=now()")
+        user = db.execute(
+            """insert into vt_users(email,role,trial_until)
+            values(%s,'viewer',now()+interval '30 minutes') returning *""",
+            ("trial-" + secrets.token_hex(16) + "@example.invalid",),
+        ).fetchone()
+        return issue(db, user, response)
+
+
 def issue(db, u, response):
     token = secrets.token_urlsafe(32)
     db.execute("delete from vt_sessions where expires<=now()")
@@ -378,7 +433,7 @@ def issue(db, u, response):
     response.set_cookie(
         COOKIE,
         token,
-        max_age=43200,
+        max_age=1800 if u.get("trial_until") else 43200,
         secure=True,
         httponly=True,
         samesite="strict",
@@ -447,7 +502,7 @@ def login(data: Login, response: Response):
                     return issue(db, u, response)
         else:
             u = db.execute(
-                "select * from vt_users where email=%s and role!='admin' for update",
+                "select * from vt_users where email=%s and role!='admin' and trial_until is null for update",
                 (data.email,),
             ).fetchone()
             salt, expected = u["verifier"].split(":") if u else ("00" * 16, "00" * 64)
@@ -482,10 +537,15 @@ def me(u: Annotated[dict, Depends(session)]):
 @router.post("/logout")
 def logout(request: Request, response: Response):
     with database() as db:
-        db.execute(
-            "delete from vt_sessions where token=%s",
+        row = db.execute(
+            "delete from vt_sessions where token=%s returning uid",
             (digest(request.cookies.get(COOKIE, "")),),
-        )
+        ).fetchone()
+        if row:
+            db.execute(
+                "delete from vt_users where id=%s and trial_until is not null",
+                (row["uid"],),
+            )
     response.delete_cookie(COOKIE, secure=True, httponly=True, samesite="strict")
     return {"ok": True}
 
@@ -513,7 +573,7 @@ def revoke(request: Request, u: Annotated[dict, Depends(session)]):
 def members(u: Annotated[dict, Depends(admin)]):
     with database() as db:
         return db.execute(
-            "select id,email,role,enabled,verified,created from vt_users where role!='admin' order by id desc limit 500"
+            "select id,email,role,enabled,verified,created from vt_users where role!='admin' and trial_until is null order by id desc limit 500"
         ).fetchall()
 
 
@@ -526,7 +586,7 @@ class Grant(Form):
 def grant(uid: int, data: Grant, u: Annotated[dict, Depends(admin)]):
     with database() as db:
         if not db.execute(
-            "update vt_users set role=%s,enabled=%s where id=%s and role!='admin'",
+            "update vt_users set role=%s,enabled=%s where id=%s and role!='admin' and trial_until is null",
             (data.role, data.enabled, uid),
         ).rowcount:
             raise HTTPException(404, "Member unavailable.")
@@ -644,6 +704,7 @@ def change_password(
         )
         db.execute("delete from vt_sessions where uid=%s", (u["id"],))
         return issue(db, user, response)
+
 
 @router.get("/mfa")
 def mfa_status(u: Annotated[dict, Depends(session)]):
@@ -774,9 +835,7 @@ def mfa_enable(data: MfaCode, u: Annotated[dict, Depends(session)]):
             raise HTTPException(409, "Start two-factor setup first.")
         if not totp_valid(row["totp_secret"], data.code):
             raise HTTPException(400, "Check the 6-digit code and try again.")
-        db.execute(
-            "update vt_users set mfa_enabled=true where id=%s", (u["id"],)
-        )
+        db.execute("update vt_users set mfa_enabled=true where id=%s", (u["id"],))
         codes = issue_recovery_codes(db, u["id"])
     return {"ok": True, "enabled": True, "recovery_codes": codes}
 
